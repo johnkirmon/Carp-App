@@ -1,11 +1,13 @@
-const CACHE_NAME = 'carpenter-app-v1';
+const CACHE_NAME = 'carpenter-app-v26';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './manifest.json',
-  './icon.svg'
+  './icon.svg',
+  './images/hero-woodwork.jpg',
+  './images/site-carpentry.jpg'
 ];
 
 self.addEventListener('install', (event) => {
