@@ -1,9 +1,9 @@
-const CACHE_NAME = 'carpenter-app-v26';
+const CACHE_NAME = 'carpenter-app-v27';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
+  './styles.css?v=27',
+  './app.js?v=27',
   './manifest.json',
   './icon.svg',
   './images/hero-woodwork.jpg',
@@ -29,23 +29,22 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  // Never cache Firebase / external API sync requests
+  // Never cache Firebase / Google Apps Script / external API sync requests
   if (url.origin !== self.location.origin) {
     return;
   }
+  // Network-First so GitHub Pages updates appear immediately when online, offline falls back to cache
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const fetchPromise = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || fetchPromise;
-    })
+    fetch(event.request, { cache: 'no-store' })
+      .then((response) => {
+        if (response && response.status === 200) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
