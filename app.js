@@ -9,6 +9,18 @@
     d.setDate(d.getDate() + days);
     return d.toISOString().slice(0, 10);
   };
+  const currentWeekMondayISO = () => {
+    const d = new Date();
+    const day = d.getDay();
+    const diffToMon = day === 0 ? -6 : 1 - day;
+    return shiftDaysISO(diffToMon);
+  };
+  const currentWeekSundayISO = () => {
+    const d = new Date();
+    const day = d.getDay();
+    const diffToMon = day === 0 ? -6 : 1 - day;
+    return shiftDaysISO(diffToMon + 6);
+  };
   const fmtDate = (iso) => {
     if (!iso) return '';
     const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -2633,6 +2645,8 @@
 
     // Weekly Summary & Print
     $('calcWeekBtn').addEventListener('click', renderWeeklySummary);
+    $('weekStart').addEventListener('change', renderWeeklySummary);
+    $('weekEnd').addEventListener('change', renderWeeklySummary);
     $('printSummaryBtn').addEventListener('click', () => window.print());
 
     // Invoice Events
@@ -5302,8 +5316,8 @@
     $('clientAdvDate').value = todayISO();
     $('payDate').value = todayISO();
     $('advDate').value = todayISO();
-    $('weekStart').value = shiftDaysISO(-6);
-    $('weekEnd').value = todayISO();
+    $('weekStart').value = currentWeekMondayISO();
+    $('weekEnd').value = currentWeekSundayISO();
     if ($('matDate')) $('matDate').value = todayISO();
     if ($('matIndentDate')) $('matIndentDate').value = todayISO();
     $('invDate').value = todayISO();

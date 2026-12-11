@@ -7,7 +7,7 @@
   <title>Carpenter Attendance & Accounts</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=27" />
+  <link rel="stylesheet" href="./styles.css?v=28" />
 </head>
 <body>
   <header class="app-header">
@@ -111,6 +111,30 @@
           <button id="saveAttendanceBtn" class="btn btn-success" type="button">🔒 Save &amp; Lock Attendance</button>
         </div>
       </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>📅 Weekly Attendance &amp; Wage Summary (Mon – Sun)</h2>
+          <div class="btn-row no-print" style="margin-top:0;">
+            <button id="expWeeklyExcelBtn" class="btn btn-success btn-sm" type="button">📊 Excel</button>
+            <button id="printSummaryBtn" class="btn btn-secondary btn-sm" type="button">🖨 Print / PDF</button>
+          </div>
+        </div>
+        <div class="form-grid no-print">
+          <div class="form-group">
+            <label for="weekStart">Week Start Date (Monday)</label>
+            <input id="weekStart" type="date" />
+          </div>
+          <div class="form-group">
+            <label for="weekEnd">Week End Date (Sunday)</label>
+            <input id="weekEnd" type="date" />
+          </div>
+        </div>
+        <div class="btn-row no-print" style="margin-bottom:14px;">
+          <button id="calcWeekBtn" class="btn btn-primary" type="button">Calculate Week</button>
+        </div>
+        <div id="weeklySummaryWrap"></div>
+      </div>
     </section>
 
     <!-- TAB 2: REPORTS & WAGES -->
@@ -200,30 +224,6 @@
             </div>
           </div>
           <div id="siteCarpenterReportWrap"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>📅 Weekly Attendance &amp; Wage Summary</h2>
-            <div class="btn-row no-print" style="margin-top:0;">
-              <button id="expWeeklyExcelBtn" class="btn btn-success btn-sm" type="button">📊 Excel</button>
-              <button id="printSummaryBtn" class="btn btn-secondary btn-sm" type="button">🖨 Print / PDF</button>
-            </div>
-          </div>
-          <div class="form-grid no-print">
-            <div class="form-group">
-              <label for="weekStart">Week Start Date</label>
-              <input id="weekStart" type="date" />
-            </div>
-            <div class="form-group">
-              <label for="weekEnd">Week End Date</label>
-              <input id="weekEnd" type="date" />
-            </div>
-          </div>
-          <div class="btn-row no-print" style="margin-bottom:14px;">
-            <button id="calcWeekBtn" class="btn btn-primary" type="button">Calculate Week</button>
-          </div>
-          <div id="weeklySummaryWrap"></div>
         </div>
       </div>
 
@@ -1149,6 +1149,6 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=27"></script>
+  <script src="./app.js?v=28"></script>
 </body>
 </html>
