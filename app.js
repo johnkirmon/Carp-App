@@ -1119,20 +1119,26 @@
   }
 
   // --- Invoice Builder (Vinod Billing Software + Extra Work) & Direct PDF ---
-  let invSqftItems = [{ itemName: 'KITCHEN', elevation: 'A', h: 0, w: 0, minusH: 0, minusW: 0 }];
+  let invSqftItems = [{ itemName: 'KITCHEN', elevation: 'A', h: 0, w: 0, cutouts: [{ h: 0, w: 0 }] }];
   let invItems = [{ description: 'Carpentry Work / Labor', unit: 'qty', qty: 1, widthMm: 0, heightMm: 0, rate: 0 }];
+
+  function normalizeCutouts(it) {
+    if (Array.isArray(it?.cutouts) && it.cutouts.length > 0) {
+      return it.cutouts.map((c) => ({ h: num(c.h), w: num(c.w) }));
+    }
+    return [{ h: num(it?.minusH), w: num(it?.minusW) }];
+  }
 
   function computeSqftItemMetrics(it, sqftRate) {
     const h = num(it.h);
     const w = num(it.w);
-    const minusH = num(it.minusH);
-    const minusW = num(it.minusW);
+    const cutouts = normalizeCutouts(it);
     const grossMm = h * w;
-    const minusMm = minusH * minusW;
+    const minusMm = cutouts.reduce((sum, c) => sum + num(c.h) * num(c.w), 0);
     const netMm = Math.max(0, grossMm - minusMm);
     const sqft = Number((netMm / 92903.04).toFixed(2));
     const price = sqft * num(sqftRate);
-    return { h, w, minusH, minusW, grossMm, minusMm, netMm, sqft, price };
+    return { h, w, cutouts, grossMm, minusMm, netMm, sqft, price };
   }
 
   function computeInvItemMetrics(it) {
@@ -1184,8 +1190,7 @@
         elevation: String(it.elevation || '').trim(),
         h: m.h,
         w: m.w,
-        minusH: m.minusH,
-        minusW: m.minusW,
+        cutouts: m.cutouts,
         netMm: m.netMm,
         sqft: m.sqft,
         price: m.price
@@ -1262,7 +1267,7 @@
     const sqftRate = $('invSqftRate') ? num($('invSqftRate').value) : 150;
     wrap.innerHTML = `
       <div class="table-wrap">
-        <table style="min-width:680px;">
+        <table style="min-width:720px;">
           <thead>
             <tr>
               <th>#</th>
@@ -1270,8 +1275,7 @@
               <th>Elev.</th>
               <th>H (mm)</th>
               <th>W (mm)</th>
-              <th>Minus H</th>
-              <th>Minus W</th>
+              <th>Area Minus / Cutouts (H × W)</th>
               <th>Sq.ft</th>
               <th>Price</th>
               <th></th>
@@ -1281,6 +1285,21 @@
             ${invSqftItems
               .map((it, idx) => {
                 const m = computeSqftItemMetrics(it, sqftRate);
+                const cutoutsHtml = m.cutouts
+                  .map(
+                    (c, cIdx) => `
+                  <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
+                    <input type="number" class="sq-ch" data-cutout-idx="${cIdx}" min="0" step="1" placeholder="H" value="${esc(c.h || '')}" style="width:64px;min-height:30px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;" />
+                    <span>×</span>
+                    <input type="number" class="sq-cw" data-cutout-idx="${cIdx}" min="0" step="1" placeholder="W" value="${esc(c.w || '')}" style="width:64px;min-height:30px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;" />
+                    ${
+                      m.cutouts.length > 1
+                        ? `<button type="button" class="btn btn-danger btn-sm" data-del-cutout="${idx}|${cIdx}" style="min-height:26px;padding:2px 6px;">✕</button>`
+                        : ''
+                    }
+                  </div>`
+                  )
+                  .join('');
                 return `
               <tr data-sqft-idx="${idx}">
                 <td>${idx + 1}</td>
@@ -1288,8 +1307,10 @@
                 <td><input type="text" class="sq-elev" placeholder="A" value="${esc(it.elevation || '')}" style="width:46px;min-height:32px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
                 <td><input type="number" class="sq-h" min="0" step="1" placeholder="H" value="${esc(it.h || '')}" style="width:74px;min-height:32px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
                 <td><input type="number" class="sq-w" min="0" step="1" placeholder="W" value="${esc(it.w || '')}" style="width:74px;min-height:32px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
-                <td><input type="number" class="sq-mh" min="0" step="1" placeholder="0" value="${esc(it.minusH || '')}" style="width:68px;min-height:32px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
-                <td><input type="number" class="sq-mw" min="0" step="1" placeholder="0" value="${esc(it.minusW || '')}" style="width:68px;min-height:32px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
+                <td>
+                  ${cutoutsHtml}
+                  <button type="button" class="btn btn-secondary btn-sm" data-add-cutout="${idx}" style="min-height:26px;padding:2px 8px;font-size:0.75rem;">+ Cutout</button>
+                </td>
                 <td class="sq-sqft"><strong>${m.sqft}</strong></td>
                 <td class="sq-price"><strong>${money(m.price)}</strong></td>
                 <td><button type="button" class="btn btn-danger btn-sm" data-del-sqft="${idx}">✕</button></td>
@@ -1496,7 +1517,7 @@
       sqftRate: $('invSqftRate') ? $('invSqftRate').value : '150',
       discountPct: $('invDiscountPct') ? $('invDiscountPct').value : '0',
       notes: $('invNotes').value,
-      sqftItems: invSqftItems.map((it) => ({ ...it })),
+      sqftItems: invSqftItems.map((it) => ({ ...it, cutouts: normalizeCutouts(it) })),
       items: invItems.map((it) => ({ ...it }))
     };
     saveData({ sync });
@@ -1525,8 +1546,7 @@
         elevation: it.elevation || '',
         h: num(it.h),
         w: num(it.w),
-        minusH: num(it.minusH),
-        minusW: num(it.minusW)
+        cutouts: normalizeCutouts(it)
       }));
     }
     if (Array.isArray(d.items) && d.items.length > 0) {
@@ -1620,17 +1640,19 @@
                 <tbody>
                   ${inv.sqftItems
                     .filter((x) => x.sqft > 0 || x.itemName)
-                    .map(
-                      (it, i) => `
+                    .map((it, i) => {
+                      const cuts = (it.cutouts || []).filter((c) => num(c.h) > 0 && num(c.w) > 0);
+                      const cutLabel = cuts.length ? ` <small style="color:var(--muted)">(-${cuts.map((c) => `${c.h}×${c.w}`).join(', ')})</small>` : '';
+                      return `
                     <tr>
                       <td>${i + 1}</td>
                       <td><strong>${esc(it.itemName || 'Item')}</strong>${it.elevation ? ` (${esc(it.elevation)})` : ''}</td>
-                      <td>${it.h}×${it.w}${it.minusH && it.minusW ? ` <small style="color:var(--muted)">(-${it.minusH}×${it.minusW})</small>` : ''}</td>
+                      <td>${it.h}×${it.w}${cutLabel}</td>
                       <td>${it.sqft}</td>
                       <td>${money(inv.sqftRate)}</td>
                       <td style="text-align:right;"><strong>${money(it.price)}</strong></td>
-                    </tr>`
-                    )
+                    </tr>`;
+                    })
                     .join('')}
                   <tr style="background:#f8fafc;">
                     <td colspan="3"><strong>Sq.ft Items Total</strong></td>
@@ -2661,7 +2683,7 @@
 
     if ($('invAddSqftBtn')) {
       $('invAddSqftBtn').addEventListener('click', () => {
-        invSqftItems.push({ itemName: '', elevation: '', h: 0, w: 0, minusH: 0, minusW: 0 });
+        invSqftItems.push({ itemName: '', elevation: '', h: 0, w: 0, cutouts: [{ h: 0, w: 0 }] });
         renderSqftItems();
         renderInvoicePreview();
         saveInvoiceDraft({ sync: true });
@@ -2675,12 +2697,19 @@
         const idx = Number(row.dataset.sqftIdx);
         const it = invSqftItems[idx];
         if (!it) return;
+        if (!Array.isArray(it.cutouts)) it.cutouts = normalizeCutouts(it);
         if (e.target.classList.contains('sq-name')) it.itemName = e.target.value;
         if (e.target.classList.contains('sq-elev')) it.elevation = e.target.value;
         if (e.target.classList.contains('sq-h')) it.h = num(e.target.value);
         if (e.target.classList.contains('sq-w')) it.w = num(e.target.value);
-        if (e.target.classList.contains('sq-mh')) it.minusH = num(e.target.value);
-        if (e.target.classList.contains('sq-mw')) it.minusW = num(e.target.value);
+        if (e.target.classList.contains('sq-ch')) {
+          const cIdx = Number(e.target.dataset.cutoutIdx);
+          if (it.cutouts[cIdx]) it.cutouts[cIdx].h = num(e.target.value);
+        }
+        if (e.target.classList.contains('sq-cw')) {
+          const cIdx = Number(e.target.dataset.cutoutIdx);
+          if (it.cutouts[cIdx]) it.cutouts[cIdx].w = num(e.target.value);
+        }
         const sqftRate = $('invSqftRate') ? num($('invSqftRate').value) : 150;
         const m = computeSqftItemMetrics(it, sqftRate);
         row.querySelector('.sq-sqft').innerHTML = `<strong>${m.sqft}</strong>`;
@@ -2690,11 +2719,34 @@
       });
 
       $('invSqftItemsWrap').addEventListener('click', (e) => {
+        const addCutBtn = e.target.closest('[data-add-cutout]');
+        if (addCutBtn) {
+          const idx = Number(addCutBtn.dataset.addCutout);
+          const it = invSqftItems[idx];
+          if (!it) return;
+          if (!Array.isArray(it.cutouts)) it.cutouts = normalizeCutouts(it);
+          it.cutouts.push({ h: 0, w: 0 });
+          renderSqftItems();
+          renderInvoicePreview();
+          saveInvoiceDraft({ sync: true });
+          return;
+        }
+        const delCutBtn = e.target.closest('[data-del-cutout]');
+        if (delCutBtn) {
+          const [idx, cIdx] = delCutBtn.dataset.delCutout.split('|').map(Number);
+          const it = invSqftItems[idx];
+          if (!it || !Array.isArray(it.cutouts)) return;
+          if (it.cutouts.length > 1) it.cutouts.splice(cIdx, 1);
+          renderSqftItems();
+          renderInvoicePreview();
+          saveInvoiceDraft({ sync: true });
+          return;
+        }
         const delBtn = e.target.closest('[data-del-sqft]');
         if (!delBtn) return;
         const idx = Number(delBtn.dataset.delSqft);
         if (invSqftItems.length <= 1) {
-          invSqftItems = [{ itemName: '', elevation: '', h: 0, w: 0, minusH: 0, minusW: 0 }];
+          invSqftItems = [{ itemName: '', elevation: '', h: 0, w: 0, cutouts: [{ h: 0, w: 0 }] }];
         } else {
           invSqftItems.splice(idx, 1);
         }
