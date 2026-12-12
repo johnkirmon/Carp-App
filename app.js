@@ -1119,8 +1119,15 @@
   }
 
   // --- Invoice Builder (Vinod Billing Software + Extra Work) & Direct PDF ---
-  let invSqftItems = [{ itemName: 'KITCHEN', elevation: 'A', h: 0, w: 0, cutouts: [{ h: 0, w: 0 }] }];
+  let invSqftItems = [{ itemName: 'KITCHEN', elevation: 'A', areas: [{ h: 0, w: 0 }], cutouts: [{ h: 0, w: 0 }] }];
   let invItems = [{ description: 'Carpentry Work / Labor', unit: 'qty', qty: 1, widthMm: 0, heightMm: 0, rate: 0 }];
+
+  function normalizeAreas(it) {
+    if (Array.isArray(it?.areas) && it.areas.length > 0) {
+      return it.areas.map((a) => ({ h: num(a.h), w: num(a.w) }));
+    }
+    return [{ h: num(it?.h), w: num(it?.w) }];
+  }
 
   function normalizeCutouts(it) {
     if (Array.isArray(it?.cutouts) && it.cutouts.length > 0) {
@@ -1130,15 +1137,14 @@
   }
 
   function computeSqftItemMetrics(it, sqftRate) {
-    const h = num(it.h);
-    const w = num(it.w);
+    const areas = normalizeAreas(it);
     const cutouts = normalizeCutouts(it);
-    const grossMm = h * w;
+    const grossMm = areas.reduce((sum, a) => sum + num(a.h) * num(a.w), 0);
     const minusMm = cutouts.reduce((sum, c) => sum + num(c.h) * num(c.w), 0);
     const netMm = Math.max(0, grossMm - minusMm);
     const sqft = Number((netMm / 92903.04).toFixed(2));
     const price = sqft * num(sqftRate);
-    return { h, w, cutouts, grossMm, minusMm, netMm, sqft, price };
+    return { areas, cutouts, grossMm, minusMm, netMm, sqft, price };
   }
 
   function computeInvItemMetrics(it) {
@@ -1182,14 +1188,14 @@
     const discountPct = $('invDiscountPct') ? num($('invDiscountPct').value) : 0;
     const notes = $('invNotes').value.trim();
     const template = $('invTemplate') ? $('invTemplate').value : 'slate';
+    const docType = $('invDocType') ? $('invDocType').value : 'INVOICE';
 
     const sqftItems = invSqftItems.map((it) => {
       const m = computeSqftItemMetrics(it, sqftRate);
       return {
         itemName: String(it.itemName || '').trim(),
         elevation: String(it.elevation || '').trim(),
-        h: m.h,
-        w: m.w,
+        areas: m.areas,
         cutouts: m.cutouts,
         netMm: m.netMm,
         sqft: m.sqft,
@@ -1243,7 +1249,8 @@
       advanceFrom,
       balanceDue,
       notes,
-      template
+      template,
+      docType
     };
   }
 
@@ -1267,14 +1274,13 @@
     const sqftRate = $('invSqftRate') ? num($('invSqftRate').value) : 150;
     wrap.innerHTML = `
       <div class="table-wrap">
-        <table style="min-width:720px;">
+        <table style="min-width:760px;">
           <thead>
             <tr>
               <th>#</th>
               <th>Item Name</th>
               <th>Elev.</th>
-              <th>H (mm)</th>
-              <th>W (mm)</th>
+              <th>Areas (H × W mm)</th>
               <th>Area Minus / Cutouts (H × W)</th>
               <th>Sq.ft</th>
               <th>Price</th>
@@ -1285,6 +1291,21 @@
             ${invSqftItems
               .map((it, idx) => {
                 const m = computeSqftItemMetrics(it, sqftRate);
+                const areasHtml = m.areas
+                  .map(
+                    (a, aIdx) => `
+                  <div style="display:flex;align-items:center;gap:4px;margin-bottom:4px;">
+                    <input type="number" class="sq-ah" data-area-idx="${aIdx}" min="0" step="1" placeholder="H" value="${esc(a.h || '')}" style="width:68px;min-height:30px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;" />
+                    <span>×</span>
+                    <input type="number" class="sq-aw" data-area-idx="${aIdx}" min="0" step="1" placeholder="W" value="${esc(a.w || '')}" style="width:68px;min-height:30px;padding:3px 6px;border:1px solid #cbd5e1;border-radius:6px;" />
+                    ${
+                      m.areas.length > 1
+                        ? `<button type="button" class="btn btn-danger btn-sm" data-del-area="${idx}|${aIdx}" style="min-height:26px;padding:2px 6px;">✕</button>`
+                        : ''
+                    }
+                  </div>`
+                  )
+                  .join('');
                 const cutoutsHtml = m.cutouts
                   .map(
                     (c, cIdx) => `
@@ -1305,8 +1326,10 @@
                 <td>${idx + 1}</td>
                 <td><input type="text" class="sq-name" placeholder="e.g. KITCHEN" value="${esc(it.itemName || '')}" style="min-width:110px;min-height:32px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
                 <td><input type="text" class="sq-elev" placeholder="A" value="${esc(it.elevation || '')}" style="width:46px;min-height:32px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
-                <td><input type="number" class="sq-h" min="0" step="1" placeholder="H" value="${esc(it.h || '')}" style="width:74px;min-height:32px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
-                <td><input type="number" class="sq-w" min="0" step="1" placeholder="W" value="${esc(it.w || '')}" style="width:74px;min-height:32px;padding:4px 6px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
+                <td>
+                  ${areasHtml}
+                  <button type="button" class="btn btn-secondary btn-sm" data-add-area="${idx}" style="min-height:26px;padding:2px 8px;font-size:0.75rem;">+ Area</button>
+                </td>
                 <td>
                   ${cutoutsHtml}
                   <button type="button" class="btn btn-secondary btn-sm" data-add-cutout="${idx}" style="min-height:26px;padding:2px 8px;font-size:0.75rem;">+ Cutout</button>
@@ -1507,6 +1530,7 @@
       invNumber: $('invNumber').value,
       invDate: $('invDate').value,
       template: $('invTemplate') ? $('invTemplate').value : 'slate',
+      docType: $('invDocType') ? $('invDocType').value : 'INVOICE',
       siteId: $('invSiteSelect') ? $('invSiteSelect').value : '',
       clientName: $('invClientName').value,
       clientPhone: $('invClientPhone').value,
@@ -1517,7 +1541,7 @@
       sqftRate: $('invSqftRate') ? $('invSqftRate').value : '150',
       discountPct: $('invDiscountPct') ? $('invDiscountPct').value : '0',
       notes: $('invNotes').value,
-      sqftItems: invSqftItems.map((it) => ({ ...it, cutouts: normalizeCutouts(it) })),
+      sqftItems: invSqftItems.map((it) => ({ ...it, areas: normalizeAreas(it), cutouts: normalizeCutouts(it) })),
       items: invItems.map((it) => ({ ...it }))
     };
     saveData({ sync });
@@ -1531,6 +1555,7 @@
     if (d.invNumber !== undefined) $('invNumber').value = d.invNumber;
     if (d.invDate !== undefined) $('invDate').value = d.invDate;
     if (d.template && $('invTemplate')) $('invTemplate').value = d.template;
+    if (d.docType && $('invDocType')) $('invDocType').value = d.docType;
     if (d.clientName !== undefined) $('invClientName').value = d.clientName;
     if (d.clientPhone !== undefined) $('invClientPhone').value = d.clientPhone;
     if (d.clientAddress !== undefined) $('invClientAddress').value = d.clientAddress;
@@ -1544,8 +1569,7 @@
       invSqftItems = d.sqftItems.map((it) => ({
         itemName: it.itemName || '',
         elevation: it.elevation || '',
-        h: num(it.h),
-        w: num(it.w),
+        areas: normalizeAreas(it),
         cutouts: normalizeCutouts(it)
       }));
     }
@@ -1602,8 +1626,8 @@
           </div>
         </div>
         <div class="inv-meta">
-          <div class="inv-meta-title">INVOICE</div>
-          <div><strong>Invoice #:</strong> ${esc(inv.invNumber)}</div>
+          <div class="inv-meta-title">${esc(inv.docType || 'INVOICE')}</div>
+          <div><strong>${inv.docType === 'QUOTATION' ? 'Quotation #' : inv.docType === 'PROFORMA INVOICE' ? 'Proforma #' : 'Invoice #'}:</strong> ${esc(inv.invNumber)}</div>
           <div><strong>Date:</strong> ${esc(fmtDate(inv.invDate))}</div>
         </div>
       </div>
@@ -1641,13 +1665,15 @@
                   ${inv.sqftItems
                     .filter((x) => x.sqft > 0 || x.itemName)
                     .map((it, i) => {
+                      const areas = normalizeAreas(it).filter((a) => num(a.h) > 0 || num(a.w) > 0);
+                      const areaLabel = areas.length ? areas.map((a) => `${a.h}×${a.w}`).join(' + ') : '0×0';
                       const cuts = (it.cutouts || []).filter((c) => num(c.h) > 0 && num(c.w) > 0);
                       const cutLabel = cuts.length ? ` <small style="color:var(--muted)">(-${cuts.map((c) => `${c.h}×${c.w}`).join(', ')})</small>` : '';
                       return `
                     <tr>
                       <td>${i + 1}</td>
                       <td><strong>${esc(it.itemName || 'Item')}</strong>${it.elevation ? ` (${esc(it.elevation)})` : ''}</td>
-                      <td>${it.h}×${it.w}${cutLabel}</td>
+                      <td>${areaLabel}${cutLabel}</td>
                       <td>${it.sqft}</td>
                       <td>${money(inv.sqftRate)}</td>
                       <td style="text-align:right;"><strong>${money(it.price)}</strong></td>
@@ -1718,12 +1744,15 @@
     `;
   }
 
+  const isActualInvoice = (inv) => !inv?.docType || inv.docType === 'INVOICE';
+
   function getSiteInvoiceStats(site) {
     const siteNameLower = (site.name || '').trim().toLowerCase();
     const siteInvs = (state.invoices || []).filter(
       (inv) =>
-        (inv.siteId && inv.siteId === site.id) ||
-        (!inv.siteId && (inv.clientName || '').trim().toLowerCase() === siteNameLower)
+        isActualInvoice(inv) &&
+        ((inv.siteId && inv.siteId === site.id) ||
+          (!inv.siteId && (inv.clientName || '').trim().toLowerCase() === siteNameLower))
     );
     const totalBill = siteInvs.reduce((s, inv) => s + num(inv.subtotal), 0);
     const invAdvanceSum = siteInvs.reduce((s, inv) => s + num(inv.advancePaid), 0);
@@ -1811,9 +1840,10 @@
       return;
     }
     const sorted = [...state.invoices].sort((a, b) => (b.invDate || '').localeCompare(a.invDate || ''));
-    const allSub = sorted.reduce((s, inv) => s + num(inv.subtotal), 0);
-    const allAdv = sorted.reduce((s, inv) => s + num(inv.advancePaid), 0);
-    const allBal = sorted.reduce((s, inv) => s + num(inv.balanceDue), 0);
+    const actualInvs = sorted.filter(isActualInvoice);
+    const allSub = actualInvs.reduce((s, inv) => s + num(inv.subtotal), 0);
+    const allAdv = actualInvs.reduce((s, inv) => s + num(inv.advancePaid), 0);
+    const allBal = actualInvs.reduce((s, inv) => s + num(inv.balanceDue), 0);
     wrap.innerHTML = `
       <div class="table-wrap">
         <table>
@@ -1833,7 +1863,7 @@
               .map(
                 (inv) => `
               <tr>
-                <td><strong>${esc(inv.invNumber)}</strong></td>
+                <td><strong>${esc(inv.invNumber)}</strong> <span class="badge ${inv.docType === 'QUOTATION' ? 'badge-h' : 'badge-p'}" style="font-size:0.7rem;">${esc(inv.docType === 'PROFORMA INVOICE' ? 'Proforma' : inv.docType === 'QUOTATION' ? 'Quotation' : 'Invoice')}</span></td>
                 <td>${esc(fmtDate(inv.invDate))}</td>
                 <td>${esc(inv.clientName)}</td>
                 <td>${money(inv.subtotal)}</td>
@@ -1847,7 +1877,7 @@
               )
               .join('')}
             <tr style="background:#f8fafc;">
-              <td colspan="3"><strong>Grand Total (${sorted.length} Invoices)</strong></td>
+              <td colspan="3"><strong>Grand Total (${actualInvs.length} Invoices — Quotations &amp; Proforma excluded)</strong></td>
               <td><strong>${money(allSub)}</strong></td>
               <td><strong>${money(allAdv)}</strong></td>
               <td class="${allBal <= 0 ? 'text-pos' : 'text-neg'}"><strong>${money(allBal)}</strong></td>
@@ -1890,8 +1920,11 @@
     rectFill(35, 804, 525, 4, theme.accent);
     textAt(45, 774, 20, 'F2', inv.bizName, '0.06 0.09 0.16');
     textAt(45, 756, 10, 'F1', `Carpentry & Woodwork | Mobile: ${inv.bizPhone}`, '0.35 0.42 0.50');
-    textAt(450, 774, 18, 'F2', 'INVOICE', theme.heading);
-    textAt(450, 758, 9, 'F1', `Invoice #: ${inv.invNumber}`, '0.25 0.32 0.40');
+    const docTitle = inv.docType || 'INVOICE';
+    const docX = docTitle === 'PROFORMA INVOICE' ? 392 : 435;
+    const docSize = docTitle === 'PROFORMA INVOICE' ? 14 : 17;
+    textAt(docX, 774, docSize, 'F2', docTitle, theme.heading);
+    textAt(435, 758, 9, 'F1', `No: ${inv.invNumber}`, '0.25 0.32 0.40');
     textAt(450, 745, 9, 'F1', `Date: ${fmtDate(inv.invDate)}`, '0.25 0.32 0.40');
     hLine(45, 550, 734);
 
@@ -1917,7 +1950,9 @@
     activeSqft.forEach((it, idx) => {
       if (y < 130) return;
       const lbl = `${it.itemName || 'Item'}${it.elevation ? ` (${it.elevation})` : ''}`;
-      const sizeTxt = `${it.sqft} Sqft (${it.h}x${it.w})`;
+      const areas = normalizeAreas(it).filter((a) => num(a.h) > 0 || num(a.w) > 0);
+      const areaTxt = areas.length ? areas.map((a) => `${a.h}x${a.w}`).join('+') : '0x0';
+      const sizeTxt = `${it.sqft} Sqft (${areaTxt})`;
       textAt(52, y, 9.5, 'F1', `${idx + 1}. ${lbl.slice(0, 32)}`);
       textAt(255, y, 8.5, 'F1', sizeTxt.slice(0, 26));
       textAt(395, y, 9.5, 'F1', rs(inv.sqftRate));
@@ -2683,7 +2718,7 @@
 
     if ($('invAddSqftBtn')) {
       $('invAddSqftBtn').addEventListener('click', () => {
-        invSqftItems.push({ itemName: '', elevation: '', h: 0, w: 0, cutouts: [{ h: 0, w: 0 }] });
+        invSqftItems.push({ itemName: '', elevation: '', areas: [{ h: 0, w: 0 }], cutouts: [{ h: 0, w: 0 }] });
         renderSqftItems();
         renderInvoicePreview();
         saveInvoiceDraft({ sync: true });
@@ -2697,11 +2732,18 @@
         const idx = Number(row.dataset.sqftIdx);
         const it = invSqftItems[idx];
         if (!it) return;
+        if (!Array.isArray(it.areas)) it.areas = normalizeAreas(it);
         if (!Array.isArray(it.cutouts)) it.cutouts = normalizeCutouts(it);
         if (e.target.classList.contains('sq-name')) it.itemName = e.target.value;
         if (e.target.classList.contains('sq-elev')) it.elevation = e.target.value;
-        if (e.target.classList.contains('sq-h')) it.h = num(e.target.value);
-        if (e.target.classList.contains('sq-w')) it.w = num(e.target.value);
+        if (e.target.classList.contains('sq-ah')) {
+          const aIdx = Number(e.target.dataset.areaIdx);
+          if (it.areas[aIdx]) it.areas[aIdx].h = num(e.target.value);
+        }
+        if (e.target.classList.contains('sq-aw')) {
+          const aIdx = Number(e.target.dataset.areaIdx);
+          if (it.areas[aIdx]) it.areas[aIdx].w = num(e.target.value);
+        }
         if (e.target.classList.contains('sq-ch')) {
           const cIdx = Number(e.target.dataset.cutoutIdx);
           if (it.cutouts[cIdx]) it.cutouts[cIdx].h = num(e.target.value);
@@ -2719,6 +2761,29 @@
       });
 
       $('invSqftItemsWrap').addEventListener('click', (e) => {
+        const addAreaBtn = e.target.closest('[data-add-area]');
+        if (addAreaBtn) {
+          const idx = Number(addAreaBtn.dataset.addArea);
+          const it = invSqftItems[idx];
+          if (!it) return;
+          if (!Array.isArray(it.areas)) it.areas = normalizeAreas(it);
+          it.areas.push({ h: 0, w: 0 });
+          renderSqftItems();
+          renderInvoicePreview();
+          saveInvoiceDraft({ sync: true });
+          return;
+        }
+        const delAreaBtn = e.target.closest('[data-del-area]');
+        if (delAreaBtn) {
+          const [idx, aIdx] = delAreaBtn.dataset.delArea.split('|').map(Number);
+          const it = invSqftItems[idx];
+          if (!it || !Array.isArray(it.areas)) return;
+          if (it.areas.length > 1) it.areas.splice(aIdx, 1);
+          renderSqftItems();
+          renderInvoicePreview();
+          saveInvoiceDraft({ sync: true });
+          return;
+        }
         const addCutBtn = e.target.closest('[data-add-cutout]');
         if (addCutBtn) {
           const idx = Number(addCutBtn.dataset.addCutout);
@@ -2746,7 +2811,7 @@
         if (!delBtn) return;
         const idx = Number(delBtn.dataset.delSqft);
         if (invSqftItems.length <= 1) {
-          invSqftItems = [{ itemName: '', elevation: '', h: 0, w: 0, cutouts: [{ h: 0, w: 0 }] }];
+          invSqftItems = [{ itemName: '', elevation: '', areas: [{ h: 0, w: 0 }], cutouts: [{ h: 0, w: 0 }] }];
         } else {
           invSqftItems.splice(idx, 1);
         }
@@ -2759,6 +2824,12 @@
       renderInvoicePreview();
       saveInvoiceDraft({ sync: true });
     });
+    if ($('invDocType')) {
+      $('invDocType').addEventListener('change', () => {
+        renderInvoicePreview();
+        saveInvoiceDraft({ sync: true });
+      });
+    }
 
     $('invSiteSelect').addEventListener('change', () => {
       const site = findSite($('invSiteSelect').value);
@@ -3063,16 +3134,15 @@
         if ($('invSqftRate')) $('invSqftRate').value = String(inv.sqftRate ?? 150);
         if ($('invDiscountPct')) $('invDiscountPct').value = String(inv.discountPct ?? 0);
         if ($('invTemplate')) $('invTemplate').value = inv.template || 'slate';
+        if ($('invDocType')) $('invDocType').value = inv.docType || 'INVOICE';
         invSqftItems = Array.isArray(inv.sqftItems) && inv.sqftItems.length
           ? inv.sqftItems.map((it) => ({
               itemName: it.itemName || '',
               elevation: it.elevation || '',
-              h: num(it.h),
-              w: num(it.w),
-              minusH: num(it.minusH),
-              minusW: num(it.minusW)
+              areas: normalizeAreas(it),
+              cutouts: normalizeCutouts(it)
             }))
-          : [{ itemName: 'KITCHEN', elevation: 'A', h: 0, w: 0, minusH: 0, minusW: 0 }];
+          : [{ itemName: 'KITCHEN', elevation: 'A', areas: [{ h: 0, w: 0 }], cutouts: [{ h: 0, w: 0 }] }];
         invItems = Array.isArray(inv.items) && inv.items.length
           ? inv.items.map((it) => ({
               description: it.description,
@@ -4099,11 +4169,13 @@
       const sub = num(inv.subtotal);
       const adv = num(inv.advancePaid);
       const bal = num(inv.balanceDue);
-      totSub += sub;
-      totAdv += adv;
-      totBal += bal;
+      if (isActualInvoice(inv)) {
+        totSub += sub;
+        totAdv += adv;
+        totBal += bal;
+      }
       return [
-        inv.invNumber || '',
+        `${inv.invNumber || ''} (${inv.docType || 'INVOICE'})`,
         fmtDate(inv.invDate || ''),
         inv.clientName || '',
         inv.clientPhone || '',
@@ -4833,7 +4905,7 @@
 
   function buildInvoiceWhatsAppText(inv) {
     const lines = [
-      `*INVOICE: ${inv.invNumber || 'INV'}*`,
+      `*${inv.docType || 'INVOICE'}: ${inv.invNumber || 'INV'}*`,
       `From: ${inv.bizName} (${inv.bizPhone})`,
       `Date: ${fmtDate(inv.invDate)}`,
       `Bill To: ${inv.clientName || 'Customer'}`,
