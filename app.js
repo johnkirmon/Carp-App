@@ -72,6 +72,7 @@
     materialRequests: [],
     savedMaterials: [],
     savedMaterialsSeeded: false,
+    designSketches: [],
     invoiceDraft: null,
     lastBatchSite: '',
     updatedAt: null
@@ -138,6 +139,7 @@
         savedInvoiceItems: Array.isArray(parsed.savedInvoiceItems) ? parsed.savedInvoiceItems : [],
         materialRequests: Array.isArray(parsed.materialRequests) ? parsed.materialRequests : [],
         savedMaterials: Array.isArray(parsed.savedMaterials) ? parsed.savedMaterials : [],
+        designSketches: Array.isArray(parsed.designSketches) ? parsed.designSketches : [],
         invoiceDraft: parsed.invoiceDraft && typeof parsed.invoiceDraft === 'object' ? parsed.invoiceDraft : null,
         lastBatchSite: typeof parsed.lastBatchSite === 'string' ? parsed.lastBatchSite : ''
       };
@@ -209,6 +211,7 @@
           materialRequests: Array.isArray(remote.materialRequests) ? remote.materialRequests : [],
           savedMaterials: Array.isArray(remote.savedMaterials) ? remote.savedMaterials : [],
           savedMaterialsSeeded: remote.savedMaterialsSeeded || false,
+          designSketches: Array.isArray(remote.designSketches) ? remote.designSketches : [],
           invoiceDraft: remote.invoiceDraft && typeof remote.invoiceDraft === 'object' ? remote.invoiceDraft : null,
           lastBatchSite: typeof remote.lastBatchSite === 'string' ? remote.lastBatchSite : ''
         };
@@ -323,6 +326,20 @@
       const prev = $('invSiteSelect').value;
       $('invSiteSelect').innerHTML = siteOptions;
       $('invSiteSelect').value = prev;
+    }
+    if ($('skSiteSelect')) {
+      const prevSk = $('skSiteSelect').value;
+      $('skSiteSelect').innerHTML = ['<option value="">-- Select Site (Optional) --</option>']
+        .concat(state.sites.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`))
+        .join('');
+      $('skSiteSelect').value = prevSk;
+    }
+    if ($('skFilterSite')) {
+      const prevSkF = $('skFilterSite').value;
+      $('skFilterSite').innerHTML = ['<option value="">All Sites</option>']
+        .concat(state.sites.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`))
+        .join('');
+      $('skFilterSite').value = prevSkF;
     }
     if ($('matSiteSelect')) {
       const prevMatSite = $('matSiteSelect').value;
@@ -825,6 +842,7 @@
                 <th>Amount</th>
                 <th>Received By</th>
                 <th>Received From</th>
+                <th>C/o</th>
                 <th>Note</th>
                 <th>Action</th>
               </tr>
@@ -851,6 +869,7 @@
                     <td><strong>${money(tx.amount)}</strong></td>
                     <td>${esc(tx.receivedBy || '—')}</td>
                     <td>${esc(tx.receivedFrom || '—')}</td>
+                    <td>${esc(tx.careOf || '—')}</td>
                     <td>${esc(tx.note || '—')}</td>
                     <td>
                       <button class="btn btn-secondary btn-sm" data-edit-tx="${esc(tx.kind)}|${esc(tx.id)}" type="button">Edit</button>
@@ -864,7 +883,61 @@
         </div>`;
     }
 
+    renderClientAdvanceSummary();
     renderWeeklySummary();
+  }
+
+  function renderClientAdvanceSummary() {
+    const wrap = $('clientAdvSummaryWrap');
+    if (!wrap) return;
+    const advs = state.clientAdvances || [];
+    if (advs.length === 0) {
+      wrap.innerHTML = '<div class="empty-state">No client advances recorded yet.</div>';
+      return;
+    }
+
+    const totalAll = advs.reduce((s, a) => s + num(a.amount), 0);
+    const byCo = new Map();
+    const bySite = new Map();
+    const byClient = new Map();
+
+    advs.forEach((a) => {
+      const site = findSite(a.siteId);
+      const siteLabel = site?.name || 'Unassigned Site';
+      const coLabel = (a.careOf || site?.contactPerson || 'Direct / No C/o').trim();
+      const clientLabel = (a.receivedFrom || site?.name || 'Direct Client').trim();
+      const amt = num(a.amount);
+
+      byCo.set(coLabel, (byCo.get(coLabel) || 0) + amt);
+      bySite.set(siteLabel, (bySite.get(siteLabel) || 0) + amt);
+      byClient.set(clientLabel, (byClient.get(clientLabel) || 0) + amt);
+    });
+
+    const makeMiniTable = (title, map) => `
+      <div class="chart-card" style="padding:12px;">
+        <h3 style="margin:0 0 8px;font-size:0.92rem;">${title}</h3>
+        <div class="table-wrap">
+          <table style="min-width:220px;">
+            <thead><tr><th>Name</th><th style="text-align:right;">Total</th></tr></thead>
+            <tbody>
+              ${[...map.entries()]
+                .sort((a, b) => b[1] - a[1])
+                .map(([k, v]) => `<tr><td><strong>${esc(k)}</strong></td><td style="text-align:right;"><strong>${money(v)}</strong></td></tr>`)
+                .join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+
+    wrap.innerHTML = `
+      <div style="margin-bottom:12px;">
+        <span class="meter-pill p" style="font-size:0.92rem;padding:6px 14px;">Total Client Advances Received: ${money(totalAll)}</span>
+      </div>
+      <div class="charts-grid" style="margin-bottom:0;">
+        ${makeMiniTable('👤 C/o-Wise Total', byCo)}
+        ${makeMiniTable('🏠 Site-Wise Total', bySite)}
+        ${makeMiniTable('🤝 Client / From-Wise Total', byClient)}
+      </div>`;
   }
 
   function renderReportsCharts(summaries, siteSummaries) {
@@ -1255,17 +1328,7 @@
   }
 
   function formatSavedItemLabel(it) {
-    const unit = it.unit || 'qty';
-    if (unit === 'mm_sqft') {
-      return `${it.description} (${num(it.widthMm)}x${num(it.heightMm)} mm -> Sq.ft @ ${money(it.rate)})`;
-    }
-    if (unit === 'sqft') {
-      return `${it.description} (${num(it.qty)} Sq.ft @ ${money(it.rate)})`;
-    }
-    if (unit === 'mm') {
-      return `${it.description} (${num(it.qty)} mm @ ${money(it.rate)})`;
-    }
-    return `${it.description} (${num(it.qty)} Qty @ ${money(it.rate)})`;
+    return String(it?.description || '').trim();
   }
 
   function renderSqftItems() {
@@ -1390,28 +1453,15 @@
 
   function rememberInvoiceItem(it) {
     const desc = String(it?.description || '').trim();
-    const rate = num(it?.rate);
-    if (!desc || rate <= 0) return false;
+    if (!desc) return false;
     if (!Array.isArray(state.savedInvoiceItems)) state.savedInvoiceItems = [];
     const existing = state.savedInvoiceItems.find(
       (s) => s.description.toLowerCase() === desc.toLowerCase()
     );
     if (existing) {
       existing.description = desc;
-      existing.unit = it.unit || 'qty';
-      existing.qty = num(it.qty);
-      existing.widthMm = num(it.widthMm);
-      existing.heightMm = num(it.heightMm);
-      existing.rate = rate;
     } else {
-      state.savedInvoiceItems.push({
-        description: desc,
-        unit: it.unit || 'qty',
-        qty: num(it.qty),
-        widthMm: num(it.widthMm),
-        heightMm: num(it.heightMm),
-        rate
-      });
+      state.savedInvoiceItems.push({ description: desc });
     }
     return true;
   }
@@ -1475,50 +1525,23 @@
     if (!wrap) return;
     const list = state.savedInvoiceItems || [];
     if (list.length === 0) {
-      wrap.innerHTML = '<div class="empty-state">No saved invoice items yet. Add an item with a rate on an invoice and it will appear here automatically.</div>';
+      wrap.innerHTML = '<div class="empty-state">No saved descriptions yet. Type an item / work description on an invoice and it will appear here automatically.</div>';
       return;
     }
     wrap.innerHTML = list
-      .map((it, idx) => {
-        const unit = it.unit || 'qty';
-        const sizeFields =
-          unit === 'mm_sqft'
-            ? `<div class="inv-dim-pair">
-                 <input type="number" class="sv-wmm" min="0" step="1" placeholder="W (mm)" value="${esc(it.widthMm || 0)}" />
-                 <input type="number" class="sv-hmm" min="0" step="1" placeholder="H (mm)" value="${esc(it.heightMm || 0)}" />
-               </div>`
-            : `<input type="number" class="sv-qty" min="0" step="0.01" placeholder="Qty / Size" value="${esc(it.qty || 1)}" />`;
-        return `
+      .map(
+        (it, idx) => `
         <div class="card" style="padding:12px;margin-bottom:10px;" data-sv-idx="${idx}">
-          <div class="form-grid" style="margin-bottom:8px;">
-            <div class="form-group">
-              <label>Description</label>
-              <input type="text" class="sv-desc" value="${esc(it.description)}" />
-            </div>
-            <div class="form-group">
-              <label>Unit</label>
-              <select class="sv-unit">
-                <option value="qty" ${unit === 'qty' ? 'selected' : ''}>Qty</option>
-                <option value="sqft" ${unit === 'sqft' ? 'selected' : ''}>Sq.ft</option>
-                <option value="mm_sqft" ${unit === 'mm_sqft' ? 'selected' : ''}>mm → Sq.ft</option>
-                <option value="mm" ${unit === 'mm' ? 'selected' : ''}>mm</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Size / Qty</label>
-              ${sizeFields}
-            </div>
-            <div class="form-group">
-              <label>Rate (₹)</label>
-              <input type="number" class="sv-rate" min="0" step="1" value="${esc(it.rate)}" />
-            </div>
+          <div class="form-group" style="margin-bottom:8px;">
+            <label>Item / Work Description</label>
+            <input type="text" class="sv-desc" value="${esc(it.description)}" />
           </div>
           <div class="btn-row" style="justify-content:flex-end;">
-            <button type="button" class="btn btn-primary btn-sm" data-save-sv="${idx}">Save Changes</button>
+            <button type="button" class="btn btn-primary btn-sm" data-save-sv="${idx}">Save</button>
             <button type="button" class="btn btn-danger btn-sm" data-del-sv="${idx}">Delete</button>
           </div>
-        </div>`;
-      })
+        </div>`
+      )
       .join('');
   }
 
@@ -2045,6 +2068,7 @@
     renderSavedInvoices();
     renderSavedMaterialsCatalog();
     renderMaterials();
+    renderDesignSketches();
     renderCloudFields();
   }
 
@@ -2406,6 +2430,15 @@
     });
 
     // Client Advance
+    if ($('clientAdvSite')) {
+      $('clientAdvSite').addEventListener('change', () => {
+        const s = findSite($('clientAdvSite').value);
+        if (s && $('clientAdvCareOf') && !$('clientAdvCareOf').value.trim()) {
+          $('clientAdvCareOf').value = s.contactPerson || '';
+        }
+      });
+    }
+
     $('clientAdvanceForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const siteId = $('clientAdvSite').value;
@@ -2418,11 +2451,13 @@
         amount,
         receivedBy: $('clientAdvReceivedBy') ? $('clientAdvReceivedBy').value.trim() : '',
         receivedFrom: $('clientAdvReceivedFrom') ? $('clientAdvReceivedFrom').value.trim() : '',
+        careOf: $('clientAdvCareOf') ? $('clientAdvCareOf').value.trim() : '',
         note: $('clientAdvNote').value.trim()
       });
       $('clientAdvAmount').value = '';
       if ($('clientAdvReceivedBy')) $('clientAdvReceivedBy').value = '';
       if ($('clientAdvReceivedFrom')) $('clientAdvReceivedFrom').value = '';
+      if ($('clientAdvCareOf')) $('clientAdvCareOf').value = '';
       $('clientAdvNote').value = '';
       saveData();
       renderAll();
@@ -2535,6 +2570,7 @@
         rec.amount = num($('epAmount').value);
         rec.receivedBy = $('epReceivedBy').value.trim();
         if ($('epReceivedFrom')) rec.receivedFrom = $('epReceivedFrom').value.trim();
+        if ($('epCareOf')) rec.careOf = $('epCareOf').value.trim();
         rec.note = $('epNote').value.trim();
         $('editPaymentModal').classList.remove('open');
         saveData();
@@ -2885,11 +2921,11 @@
       if (!saved) return;
       const newItem = {
         description: saved.description,
-        unit: saved.unit || 'qty',
-        qty: num(saved.qty || 1),
-        widthMm: num(saved.widthMm || 0),
-        heightMm: num(saved.heightMm || 0),
-        rate: num(saved.rate)
+        unit: 'qty',
+        qty: 1,
+        widthMm: 0,
+        heightMm: 0,
+        rate: 0
       };
       if (invItems.length === 1 && !invItems[0].description.trim() && num(invItems[0].rate) === 0) {
         invItems[0] = newItem;
@@ -2899,7 +2935,7 @@
       $('invQuickPickItem').value = '';
       renderInvoiceItems();
       saveInvoiceDraft({ sync: true });
-      showToast('Added saved item: ' + saved.description);
+      showToast('Added saved description: ' + saved.description);
     });
 
     $('invManageSavedBtn').addEventListener('click', () => {
@@ -2930,19 +2966,11 @@
         const item = state.savedInvoiceItems[idx];
         if (!item || !card) return;
         item.description = card.querySelector('.sv-desc').value.trim() || item.description;
-        item.unit = card.querySelector('.sv-unit').value;
-        if (item.unit === 'mm_sqft') {
-          item.widthMm = num(card.querySelector('.sv-wmm')?.value);
-          item.heightMm = num(card.querySelector('.sv-hmm')?.value);
-        } else {
-          item.qty = num(card.querySelector('.sv-qty')?.value);
-        }
-        item.rate = num(card.querySelector('.sv-rate').value);
         saveData();
         renderSavedItemsCatalog();
         renderInvoiceItems();
         renderSavedItemsModal();
-        showToast('Saved item updated.');
+        showToast('Saved description updated.');
         return;
       }
       const delBtn = e.target.closest('[data-del-sv]');
@@ -2986,11 +3014,6 @@
         const saved = (state.savedInvoiceItems || [])[Number(sIdx)];
         if (saved) {
           item.description = saved.description;
-          item.unit = saved.unit || 'qty';
-          item.qty = num(saved.qty || 1);
-          item.widthMm = num(saved.widthMm || 0);
-          item.heightMm = num(saved.heightMm || 0);
-          item.rate = num(saved.rate);
           renderInvoiceItems();
           saveInvoiceDraft({ sync: true });
         }
@@ -2998,23 +3021,9 @@
       }
       if (e.target.classList.contains('inv-it-unit')) {
         item.unit = e.target.value;
-        if (rememberInvoiceItem(item)) renderSavedItemsCatalog();
         renderInvoiceItems();
         saveInvoiceDraft({ sync: true });
         return;
-      }
-      if (e.target.classList.contains('inv-it-desc')) {
-        const match = (state.savedInvoiceItems || []).find(
-          (s) => s.description.toLowerCase() === item.description.trim().toLowerCase()
-        );
-        if (match && num(item.rate) === 0) {
-          item.unit = match.unit || 'qty';
-          item.qty = num(match.qty || 1);
-          item.widthMm = num(match.widthMm || 0);
-          item.heightMm = num(match.heightMm || 0);
-          item.rate = num(match.rate);
-          renderInvoiceItems();
-        }
       }
       if (rememberInvoiceItem(item)) renderSavedItemsCatalog();
       saveInvoiceDraft({ sync: true });
@@ -3316,6 +3325,116 @@
     if ($('expAttHistExcelBtn')) {
       $('expAttHistExcelBtn').addEventListener('click', () => exportReportToExcel('attendance_history'));
     }
+    if ($('skSiteSelect')) {
+      $('skSiteSelect').addEventListener('change', () => {
+        const s = findSite($('skSiteSelect').value);
+        if (s && $('skClientName') && !$('skClientName').value.trim()) {
+          $('skClientName').value = s.name || '';
+        }
+      });
+    }
+
+    if ($('designSketchForm')) {
+      $('designSketchForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const file = $('skFileInput')?.files?.[0];
+        const clientName = $('skClientName')?.value.trim();
+        const workName = $('skWorkName')?.value.trim();
+        if (!file || !clientName || !workName) return;
+        try {
+          const res = await readSketchFile(file);
+          if (!Array.isArray(state.designSketches)) state.designSketches = [];
+          state.designSketches.push({
+            id: uid(),
+            siteId: $('skSiteSelect') ? $('skSiteSelect').value : '',
+            clientName,
+            workName,
+            fileName: file.name,
+            mimeType: res.mimeType,
+            fileKind: res.fileKind,
+            note: $('skNote') ? $('skNote').value.trim() : '',
+            date: todayISO(),
+            imageDataUrl: res.dataUrl,
+            createdAt: new Date().toISOString()
+          });
+          $('skWorkName').value = '';
+          $('skFileInput').value = '';
+          if ($('skNote')) $('skNote').value = '';
+          saveData();
+          renderDesignSketches();
+          showToast('Sketch / Plan file saved!');
+        } catch (err) {
+          showToast('Could not read uploaded file.');
+        }
+      });
+    }
+
+    ['skFilterSite', 'skFilterClient'].forEach((id) => {
+      if ($(id)) $(id).addEventListener('change', renderDesignSketches);
+    });
+    if ($('skFilterSearch')) {
+      $('skFilterSearch').addEventListener('input', renderDesignSketches);
+    }
+
+    if ($('designSketchesWrap')) {
+      $('designSketchesWrap').addEventListener('click', (e) => {
+        const openBrowserBtn = e.target.closest('[data-open-browser-sketch]');
+        if (openBrowserBtn) {
+          const sk = (state.designSketches || []).find((x) => x.id === openBrowserBtn.dataset.openBrowserSketch);
+          if (!sk) return;
+          openSketchInBrowser(sk);
+          return;
+        }
+        const viewBtn = e.target.closest('[data-view-sketch]');
+        if (viewBtn) {
+          const sk = (state.designSketches || []).find((x) => x.id === viewBtn.dataset.viewSketch);
+          if (!sk) return;
+          const sName = findSite(sk.siteId)?.name || 'General';
+          const isPdf = sk.fileKind === 'pdf' || (sk.imageDataUrl || '').startsWith('data:application/pdf');
+          const isImg = sk.fileKind === 'image' || (sk.imageDataUrl || '').startsWith('data:image/');
+          const blobUrl = dataUrlToBlobUrl(sk.imageDataUrl);
+          $('sketchViewerTitle').textContent = `📐 ${sk.workName} — ${sk.clientName}`;
+          $('sketchViewerBody').innerHTML = `
+            <p class="helper-text" style="margin-bottom:10px;">
+              Site: <strong>${esc(sName)}</strong> • Client: <strong>${esc(sk.clientName)}</strong> • Date: <strong>${esc(fmtDate(sk.date))}</strong>
+              ${sk.fileName ? ` • File: <strong>${esc(sk.fileName)}</strong>` : ''}
+              ${sk.note ? `<br>Note: ${esc(sk.note)}` : ''}
+            </p>
+            <div class="btn-row" style="margin-bottom:10px;">
+              <a href="${blobUrl}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">🌐 Open Directly in Browser</a>
+              <a href="${blobUrl}" download="${esc(sk.fileName || sk.workName)}" class="btn btn-success btn-sm">📥 Download File</a>
+            </div>
+            ${
+              isImg
+                ? `<img src="${sk.imageDataUrl}" alt="${esc(sk.workName)}" style="width:100%;max-height:68vh;object-fit:contain;border-radius:10px;border:1px solid #e2e8f0;background:#f8fafc;" />`
+                : isPdf
+                  ? `<iframe src="${blobUrl}" style="width:100%;height:68vh;border:1px solid #e2e8f0;border-radius:10px;background:#fff;"></iframe>`
+                  : `<div class="empty-state">Preview not supported for this file type. Click <strong>🌐 Open Directly in Browser</strong> or <strong>📥 Download File</strong> above.</div>`
+            }
+          `;
+          $('sketchViewerModal').classList.add('open');
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-sketch]');
+        if (delBtn) {
+          if (!confirm('Delete this design sketch / file?')) return;
+          state.designSketches = (state.designSketches || []).filter((x) => x.id !== delBtn.dataset.delSketch);
+          saveData();
+          renderDesignSketches();
+          showToast('Design sketch / file deleted.');
+        }
+      });
+    }
+
+    if ($('closeSketchViewerBtn')) {
+      $('closeSketchViewerBtn').addEventListener('click', () => $('sketchViewerModal').classList.remove('open'));
+    }
+    if ($('sketchViewerModal')) {
+      $('sketchViewerModal').addEventListener('click', (e) => {
+        if (e.target === $('sketchViewerModal')) $('sketchViewerModal').classList.remove('open');
+      });
+    }
+
     if ($('expInvoicesExcelBtn')) {
       $('expInvoicesExcelBtn').addEventListener('click', () => exportReportToExcel('invoices'));
     }
@@ -4145,17 +4264,17 @@
     const rows = allTx.map((tx) => {
       const amt = num(tx.amount);
       totAmt += amt;
-      return [fmtDate(tx.date || ''), tx.name, tx.kind, amt, tx.receivedBy || '', tx.receivedFrom || '', tx.note || ''];
+      return [fmtDate(tx.date || ''), tx.name, tx.kind, amt, tx.receivedBy || '', tx.receivedFrom || '', tx.careOf || '', tx.note || ''];
     });
 
     return {
       name: 'Payments & Advances',
       title: 'All Payments & Advances History',
       subtitle: `Generated on ${fmtDate(todayISO())}`,
-      headers: ['Date', 'Carpenter / Site', 'Type', 'Amount (Rs.)', 'Received By', 'Received From', 'Note'],
-      colWidths: [95, 150, 105, 110, 115, 115, 170],
+      headers: ['Date', 'Carpenter / Site', 'Type', 'Amount (Rs.)', 'Received By', 'Received From', 'C/o', 'Note'],
+      colWidths: [95, 150, 105, 110, 110, 110, 110, 160],
       rows,
-      totalRow: rows.length ? ['Total', '', '', totAmt, '', '', ''] : null
+      totalRow: rows.length ? ['Total', '', '', totAmt, '', '', '', ''] : null
     };
   }
 
@@ -4863,6 +4982,7 @@
     $('epAmount').value = String(num(rec.amount));
     $('epReceivedBy').value = rec.receivedBy || '';
     if ($('epReceivedFrom')) $('epReceivedFrom').value = rec.receivedFrom || '';
+    if ($('epCareOf')) $('epCareOf').value = rec.careOf || '';
     $('epNote').value = rec.note || '';
     modal.classList.add('open');
   }
@@ -4884,6 +5004,146 @@
     $('emStatus').value = m.status || 'Requested';
     $('emNote').value = m.note || '';
     modal.classList.add('open');
+  }
+
+  // --- Design Sketches & Plan Files (Site, Client & Work-Wise) ---
+  function dataUrlToBlobUrl(dataUrl) {
+    try {
+      const parts = String(dataUrl || '').split(',');
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : 'application/octet-stream';
+      const bin = atob(parts[1] || '');
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+      return URL.createObjectURL(new Blob([bytes], { type: mime }));
+    } catch {
+      return dataUrl;
+    }
+  }
+
+  function openSketchInBrowser(sk) {
+    const blobUrl = dataUrlToBlobUrl(sk.imageDataUrl);
+    const win = window.open(blobUrl, '_blank', 'noopener');
+    if (!win) {
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.click();
+    }
+  }
+
+  function readSketchFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Read failed'));
+      reader.onload = () => {
+        const rawUrl = String(reader.result);
+        const isImg = (file.type || '').startsWith('image/');
+        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+        if (!isImg) {
+          resolve({
+            dataUrl: rawUrl,
+            mimeType: file.type || (isPdf ? 'application/pdf' : 'application/octet-stream'),
+            fileKind: isPdf ? 'pdf' : 'file'
+          });
+          return;
+        }
+        const img = new Image();
+        img.onerror = () => resolve({ dataUrl: rawUrl, mimeType: file.type || 'image/jpeg', fileKind: 'image' });
+        img.onload = () => {
+          const maxDim = 1200;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve({ dataUrl: canvas.toDataURL('image/jpeg', 0.78), mimeType: 'image/jpeg', fileKind: 'image' });
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderDesignSketches() {
+    const wrap = $('designSketchesWrap');
+    if (!wrap) return;
+    const all = state.designSketches || [];
+
+    const clientSel = $('skFilterClient');
+    if (clientSel) {
+      const prevClient = clientSel.value;
+      const clients = [...new Set(all.map((s) => (s.clientName || '').trim()).filter(Boolean))].sort();
+      clientSel.innerHTML = ['<option value="">All Clients</option>']
+        .concat(clients.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`))
+        .join('');
+      clientSel.value = clients.includes(prevClient) ? prevClient : '';
+    }
+
+    const fSite = $('skFilterSite') ? $('skFilterSite').value : '';
+    const fClient = $('skFilterClient') ? $('skFilterClient').value : '';
+    const fSearch = ($('skFilterSearch')?.value || '').trim().toLowerCase();
+
+    let list = [...all].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    if (fSite) list = list.filter((s) => s.siteId === fSite);
+    if (fClient) list = list.filter((s) => (s.clientName || '').trim() === fClient);
+    if (fSearch) {
+      list = list.filter((s) => {
+        const sName = (findSite(s.siteId)?.name || '').toLowerCase();
+        return (
+          (s.workName || '').toLowerCase().includes(fSearch) ||
+          (s.clientName || '').toLowerCase().includes(fSearch) ||
+          (s.fileName || '').toLowerCase().includes(fSearch) ||
+          (s.note || '').toLowerCase().includes(fSearch) ||
+          sName.includes(fSearch)
+        );
+      });
+    }
+
+    if (list.length === 0) {
+      wrap.innerHTML = '<div class="empty-state">No sketches or plan files uploaded yet. Upload any PDF, JPEG, or plan file above.</div>';
+      return;
+    }
+
+    wrap.innerHTML = `
+      <div class="charts-grid">
+        ${list
+          .map((sk) => {
+            const sName = findSite(sk.siteId)?.name || 'General Site';
+            const isPdf = sk.fileKind === 'pdf' || (sk.imageDataUrl || '').startsWith('data:application/pdf');
+            const isImg = sk.fileKind === 'image' || (sk.imageDataUrl || '').startsWith('data:image/');
+            const previewHtml = isImg
+              ? `<img src="${sk.imageDataUrl}" alt="${esc(sk.workName)}" data-open-browser-sketch="${esc(sk.id)}" style="width:100%;height:150px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid #e2e8f0;margin-bottom:8px;" />`
+              : `<div data-open-browser-sketch="${esc(sk.id)}" style="width:100%;height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#eff6ff;border:1px dashed #93c5fd;border-radius:8px;cursor:pointer;margin-bottom:8px;padding:10px;text-align:center;">
+                   <span style="font-size:2rem;">${isPdf ? '📄' : '📁'}</span>
+                   <strong style="font-size:0.85rem;color:#1e3a8a;margin-top:4px;">${isPdf ? 'PDF Plan' : 'Plan File'}</strong>
+                   <small style="color:#475569;word-break:break-all;">${esc(sk.fileName || sk.workName)}</small>
+                 </div>`;
+            return `
+          <div class="chart-card" style="padding:12px;">
+            ${previewHtml}
+            <div style="font-size:0.92rem;font-weight:700;color:#0f172a;">${esc(sk.workName)}</div>
+            <div style="font-size:0.82rem;color:#475569;margin:3px 0 8px;">
+              🏠 ${esc(sName)} • 👤 ${esc(sk.clientName)} • 📅 ${esc(fmtDate(sk.date))}
+              ${sk.note ? `<br>📝 ${esc(sk.note)}` : ''}
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-primary btn-sm" data-open-browser-sketch="${esc(sk.id)}">🌐 Open in Browser</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-view-sketch="${esc(sk.id)}">🔍 Preview</button>
+              <button type="button" class="btn btn-danger btn-sm" data-del-sketch="${esc(sk.id)}">Delete</button>
+            </div>
+          </div>`;
+          })
+          .join('')}
+      </div>`;
   }
 
   // --- WhatsApp Direct Share Helpers ---

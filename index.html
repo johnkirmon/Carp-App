@@ -7,7 +7,7 @@
   <title>Carpenter Attendance & Accounts</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=31" />
+  <link rel="stylesheet" href="./styles.css?v=33" />
 </head>
 <body>
   <header class="app-header">
@@ -52,6 +52,9 @@
       </button>
       <button class="tab-btn" data-tab="materials" type="button">
         <span class="tab-ico" aria-hidden="true">🧱</span> 6. Materials
+      </button>
+      <button class="tab-btn" data-tab="sketches" type="button">
+        <span class="tab-ico" aria-hidden="true">📐</span> 7. Sketches &amp; Plans
       </button>
       <button class="tab-btn" data-tab="cloud" type="button">
         <span class="tab-ico" aria-hidden="true">☁️</span> Cloud Sync
@@ -344,12 +347,23 @@
               <input id="clientAdvReceivedFrom" type="text" placeholder="e.g. Client / Owner / Supervisor" />
             </div>
             <div class="form-group">
+              <label for="clientAdvCareOf">C/o (Care Of)</label>
+              <input id="clientAdvCareOf" type="text" placeholder="e.g. Mr. Rajesh / Contractor" />
+            </div>
+            <div class="form-group">
               <label for="clientAdvNote">Notes / Mode</label>
               <input id="clientAdvNote" type="text" placeholder="e.g. Cash / Bank Transfer" />
             </div>
           </div>
           <button class="btn btn-success" type="submit">+ Record Client Advance</button>
         </form>
+      </div>
+
+      <div class="card no-print">
+        <div class="card-header">
+          <h2>📊 Client Advance Summary (C/o-Wise, Site-Wise &amp; Client-Wise)</h2>
+        </div>
+        <div id="clientAdvSummaryWrap"></div>
       </div>
 
       <div class="card no-print">
@@ -755,7 +769,64 @@
       </div>
     </section>
 
-    <!-- TAB 6: CLOUD SYNC -->
+    <!-- TAB 7: DESIGN SKETCHES & PLAN DRAWINGS -->
+    <section id="tab-sketches" class="tab-panel">
+      <div class="card no-print">
+        <div class="card-header">
+          <h2>📐 Design Sketches &amp; Plan Drawings (Site, Client &amp; Work-Wise)</h2>
+        </div>
+        <p class="helper-text">Upload any file (<strong>PDF, JPEG, PNG, DWG, or any plan file</strong>) saved by Site, Client, and Work Name and open it directly in your browser anytime.</p>
+        <form id="designSketchForm" style="margin-bottom:14px;">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="skSiteSelect">Client / Site</label>
+              <select id="skSiteSelect">
+                <option value="">-- Select Site (Optional) --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="skClientName">Client Name *</label>
+              <input id="skClientName" type="text" placeholder="e.g. Mr. Sharma" required />
+            </div>
+            <div class="form-group">
+              <label for="skWorkName">Work / Elevation Name *</label>
+              <input id="skWorkName" type="text" placeholder="e.g. Kitchen Elevation A" required />
+            </div>
+            <div class="form-group">
+              <label for="skFileInput">Upload Any File (PDF, JPEG, PNG, Plan) *</label>
+              <input id="skFileInput" type="file" required />
+            </div>
+            <div class="form-group">
+              <label for="skNote">Notes</label>
+              <input id="skNote" type="text" placeholder="e.g. Laminate shade / dimension note" />
+            </div>
+          </div>
+          <button class="btn btn-primary" type="submit">📤 Save Sketch / Plan File</button>
+        </form>
+
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="form-group">
+            <label for="skFilterSite">Filter by Site</label>
+            <select id="skFilterSite">
+              <option value="">All Sites</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="skFilterClient">Filter by Client</label>
+            <select id="skFilterClient">
+              <option value="">All Clients</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="skFilterSearch">Search Work / File / Note</label>
+            <input id="skFilterSearch" type="search" placeholder="Search work or file name..." />
+          </div>
+        </div>
+        <div id="designSketchesWrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 8: CLOUD SYNC -->
     <section id="tab-cloud" class="tab-panel">
       <div class="card">
         <h2>☁ Real-Time Cloud Sync (Phone &amp; PC Anywhere)</h2>
@@ -1019,6 +1090,10 @@
           <label for="epReceivedFrom">Received / Paid From</label>
           <input id="epReceivedFrom" type="text" placeholder="e.g. Client / Owner / Bank" />
         </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label for="epCareOf">C/o (Care Of)</label>
+          <input id="epCareOf" type="text" placeholder="e.g. Mr. Rajesh" />
+        </div>
         <div class="form-group" style="margin-bottom:14px;">
           <label for="epNote">Note</label>
           <input id="epNote" type="text" />
@@ -1157,6 +1232,17 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=31"></script>
+  <!-- Design Sketch Full-Size Viewer Modal -->
+  <div id="sketchViewerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sketchViewerTitle">
+    <div class="modal-card" style="max-width:760px;max-height:90vh;overflow-y:auto;">
+      <div class="card-header" style="margin-bottom:10px;">
+        <h3 id="sketchViewerTitle" style="margin:0;">📐 Design Sketch</h3>
+        <button id="closeSketchViewerBtn" class="btn btn-secondary btn-sm" type="button">Close</button>
+      </div>
+      <div id="sketchViewerBody"></div>
+    </div>
+  </div>
+
+  <script src="./app.js?v=33"></script>
 </body>
 </html>
