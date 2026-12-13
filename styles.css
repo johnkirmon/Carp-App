@@ -798,7 +798,7 @@ tr:last-child td {
 /* Invoice Builder & Preview */
 .inv-item-row {
   display: grid;
-  grid-template-columns: 2fr 1.1fr 1.5fr 0.9fr 0.9fr auto;
+  grid-template-columns: auto 2fr 1.1fr 1.5fr 0.9fr 0.9fr auto;
   gap: 8px;
   align-items: center;
   margin-bottom: 8px;
@@ -806,6 +806,32 @@ tr:last-child td {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: #fafcff;
+}
+
+.inv-row-num {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--primary-dark);
+  background: #e2e8f0;
+  border-radius: 6px;
+  padding: 4px 8px;
+  text-align: center;
+  min-width: 30px;
+}
+
+.inv-edit-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  color: #1e3a8a;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
 }
 
 .inv-item-row input,

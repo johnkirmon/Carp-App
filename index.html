@@ -7,7 +7,7 @@
   <title>Carpenter Attendance & Accounts</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=33" />
+  <link rel="stylesheet" href="./styles.css?v=34" />
 </head>
 <body>
   <header class="app-header">
@@ -456,6 +456,7 @@
           <h2>🧾 Quick Client Invoice</h2>
           <button id="invClearDraftBtn" class="btn btn-secondary btn-sm" type="button">New / Clear Invoice</button>
         </div>
+        <div id="invEditBanner" class="inv-edit-banner" style="display:none;"></div>
 
         <div class="inv-client-bar">
           <div class="form-grid" style="margin-bottom:8px;">
@@ -483,7 +484,7 @@
         <h3 style="margin:14px 0 8px;font-size:0.96rem;color:var(--primary-dark);">2. Sq.ft / Elevation Items (H × W − Area Minus ÷ 92903.04)</h3>
         <div class="form-grid" style="margin-bottom:10px;">
           <div class="form-group">
-            <label for="invSqftRate">Client Sq.ft Rate (₹)</label>
+            <label for="invSqftRate">Default Client Sq.ft Rate (₹)</label>
             <input id="invSqftRate" type="number" min="0" step="1" value="150" />
           </div>
           <div class="form-group">
@@ -576,6 +577,7 @@
           <button id="invWhatsappBtn" class="btn btn-success" type="button">💬 Send on WhatsApp</button>
           <button id="invSharePdfBtn" class="btn btn-primary" type="button">📤 Share PDF (WhatsApp)</button>
           <button id="invSaveBtn" class="btn btn-secondary" type="button">💾 Save to History</button>
+          <button id="invSaveNewBtn" class="btn btn-secondary" type="button" style="display:none;">➕ Save as New Copy</button>
         </div>
       </div>
 
@@ -593,9 +595,21 @@
 
       <div class="card no-print">
         <div class="card-header">
-          <h2>Saved Invoices</h2>
-          <button id="expInvoicesExcelBtn" class="btn btn-success btn-sm" type="button">📊 Excel</button>
+          <h2>📑 Client-Wise Generated Invoices &amp; History</h2>
+          <div class="btn-row">
+            <select id="invHistoryClientFilter" style="min-height:34px;padding:4px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.85rem;background:#fff;">
+              <option value="">All Clients</option>
+            </select>
+            <select id="invHistoryDocFilter" style="min-height:34px;padding:4px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:0.85rem;background:#fff;">
+              <option value="">All Types</option>
+              <option value="INVOICE">Invoices Only</option>
+              <option value="QUOTATION">Quotations</option>
+              <option value="PROFORMA INVOICE">Proforma</option>
+            </select>
+            <button id="expInvoicesExcelBtn" class="btn btn-success btn-sm" type="button">📊 Excel</button>
+          </div>
         </div>
+        <div id="clientWiseInvoicesSummary" style="margin-bottom:14px;"></div>
         <div id="savedInvoicesWrap"></div>
       </div>
     </section>
@@ -1243,6 +1257,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=33"></script>
+  <script src="./app.js?v=34"></script>
 </body>
 </html>
