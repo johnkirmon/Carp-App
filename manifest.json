@@ -4,10 +4,16 @@
   "description": "Manage carpenters, daily site-wise attendance, wages, advances & client accounts on Android and Web.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f4f6fb",
-  "theme_color": "#174ea6",
+  "background_color": "#f6f5f0",
+  "theme_color": "#18181b",
   "orientation": "any",
   "icons": [
+    {
+      "src": "./images/vm-logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
     {
       "src": "./icon.svg",
       "sizes": "any",

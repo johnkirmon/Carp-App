@@ -1193,6 +1193,7 @@
 
   // --- Invoice Builder (Vinod Billing Software + Extra Work) & Direct PDF ---
   let editingInvoiceId = null;
+  let viewedInvoiceId = null;
   let invSqftItems = [{ itemName: '', elevation: '', areas: [{ h: 0, w: 0 }], cutouts: [{ h: 0, w: 0 }], rate: 150 }];
   let invItems = [{ description: '', unit: 'qty', qty: 0, widthMm: 0, heightMm: 0, rate: 0 }];
 
@@ -1244,8 +1245,31 @@
     return null;
   }
 
+  function updateInvoicePreviewBar() {
+    const bar = $('invoicePreviewBar');
+    if (!bar) return;
+    const inv = viewedInvoiceId ? (state.invoices || []).find((x) => x.id === viewedInvoiceId) : null;
+    if (!inv) {
+      viewedInvoiceId = null;
+      bar.style.display = 'none';
+      bar.innerHTML = '';
+      return;
+    }
+    bar.style.display = 'flex';
+    bar.innerHTML = `
+      <div><strong>👁 Viewing: ${esc(inv.invNumber)}</strong> <span style="color:var(--muted);">(${esc(inv.clientName)})</span></div>
+      <div class="btn-row" style="gap:6px;">
+        <button class="btn btn-secondary btn-sm" data-print-inv="${esc(inv.id)}" type="button">🖨 Print</button>
+        <button class="btn btn-success btn-sm" data-pdf-inv="${esc(inv.id)}" type="button">📥 PDF</button>
+        <button class="btn btn-success btn-sm" data-wa-inv="${esc(inv.id)}" type="button">💬 WhatsApp</button>
+        <button class="btn btn-primary btn-sm" data-share-pdf-inv="${esc(inv.id)}" type="button">📤 Share PDF</button>
+        <button class="btn btn-secondary btn-sm" id="closeInvPreviewBarBtn" type="button">✕</button>
+      </div>`;
+  }
+
   function resetInvoiceFormToBlank({ sync = true } = {}) {
     editingInvoiceId = null;
+    viewedInvoiceId = null;
     state.invoiceDraft = null;
     if ($('invSiteSelect')) $('invSiteSelect').value = '';
     if ($('invClientName')) $('invClientName').value = '';
@@ -1263,6 +1287,7 @@
     invItems = [{ description: '', unit: 'qty', qty: 0, widthMm: 0, heightMm: 0, rate: 0 }];
     saveData({ sync });
     updateInvoiceEditBanner();
+    updateInvoicePreviewBar();
     renderInvoiceItems();
     renderInvoiceSiteSummary();
   }
@@ -1733,23 +1758,13 @@
       card.className = `card invoice-sheet inv-tpl-${inv.template || 'slate'}`;
     }
 
-    const accentStroke =
-      inv.template === 'blue' ? '#1d4ed8' : inv.template === 'sandstone' ? '#78552b' : '#1e3a5f';
-
-    const emblemSvg = `
-      <svg viewBox="0 0 40 40" width="24" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M8 26L23 11l5 5-15 15H8v-5z" fill="${accentStroke}"/>
-        <path d="M21 13l5 5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
-        <path d="M9 12h9M9 16h5" stroke="${accentStroke}" stroke-width="2" stroke-linecap="round"/>
-      </svg>`;
-
     body.innerHTML = `
       <div class="inv-head">
         <div class="inv-biz-wrap">
-          <div class="inv-biz-badge">${emblemSvg}</div>
+          <div class="inv-biz-badge" style="padding:0;overflow:hidden;border:1px solid #d6d3d1;"><img src="./images/vm-logo.jpg" alt="VM Carpentry &amp; Interiors" class="inv-logo-img" /></div>
           <div>
             <h2 class="inv-biz-title">${esc(inv.bizName)}</h2>
-            <p class="inv-biz-sub">Carpentry &amp; Woodwork • Mobile: ${esc(inv.bizPhone)}</p>
+            <p class="inv-biz-sub">VM Carpentry &amp; Interiors • Mobile: ${esc(inv.bizPhone)}</p>
           </div>
         </div>
         <div class="inv-meta">
@@ -2089,14 +2104,10 @@
                 <td>${money(inv.advancePaid)}</td>
                 <td class="${num(inv.balanceDue) <= 0 ? 'text-pos' : 'text-neg'}"><strong>${money(inv.balanceDue)}</strong></td>
                 <td>
-                  <div class="btn-row" style="gap:4px;">
-                    <button class="btn btn-secondary btn-sm" data-view-inv="${esc(inv.id)}" type="button" title="Preview">👁 View</button>
-                    <button class="btn btn-primary btn-sm" data-load-inv="${esc(inv.id)}" type="button" title="Edit Invoice">✏️ Edit</button>
-                    <button class="btn btn-secondary btn-sm" data-print-inv="${esc(inv.id)}" type="button" title="Print Invoice">🖨 Print</button>
-                    <button class="btn btn-success btn-sm" data-pdf-inv="${esc(inv.id)}" type="button" title="Download PDF">📥 PDF</button>
-                    <button class="btn btn-success btn-sm" data-wa-inv="${esc(inv.id)}" type="button" title="Send on WhatsApp">💬 WhatsApp</button>
-                    <button class="btn btn-primary btn-sm" data-share-pdf-inv="${esc(inv.id)}" type="button" title="Share PDF on WhatsApp">📤 Share PDF</button>
-                    <button class="btn btn-danger btn-sm" data-del-inv="${esc(inv.id)}" type="button">Delete</button>
+                  <div class="inv-action-group">
+                    <button class="btn btn-secondary btn-sm" data-view-inv="${esc(inv.id)}" type="button">👁 View</button>
+                    <button class="btn btn-primary btn-sm" data-load-inv="${esc(inv.id)}" type="button">✏️ Edit</button>
+                    <button class="btn btn-secondary btn-sm" data-more-inv="${esc(inv.id)}" type="button">⋯ More</button>
                   </div>
                 </td>
               </tr>`;
@@ -2112,6 +2123,42 @@
           </tbody>
         </table>
       </div>`;
+  }
+
+  const vmLogoPdfInfo = { bytes: null, w: 0, h: 0 };
+
+  function parseJpegDimensions(u8) {
+    if (!u8 || u8.length < 4 || u8[0] !== 0xff || u8[1] !== 0xd8) return null;
+    let i = 2;
+    while (i + 3 < u8.length) {
+      if (u8[i] !== 0xff) { i += 1; continue; }
+      const marker = u8[i + 1];
+      if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7)) { i += 2; continue; }
+      const segLen = (u8[i + 2] << 8) | u8[i + 3];
+      if ((marker === 0xc0 || marker === 0xc1 || marker === 0xc2) && i + 8 < u8.length) {
+        return { h: (u8[i + 5] << 8) | u8[i + 6], w: (u8[i + 7] << 8) | u8[i + 8] };
+      }
+      if (segLen < 2) break;
+      i += 2 + segLen;
+    }
+    return null;
+  }
+
+  async function preloadVmLogoForPdf() {
+    try {
+      const res = await fetch('./images/vm-logo.jpg');
+      if (!res.ok) return;
+      const buf = await res.arrayBuffer();
+      const u8 = new Uint8Array(buf);
+      const dims = parseJpegDimensions(u8);
+      if (dims && dims.w > 0 && dims.h > 0) {
+        vmLogoPdfInfo.bytes = u8;
+        vmLogoPdfInfo.w = dims.w;
+        vmLogoPdfInfo.h = dims.h;
+      }
+    } catch (_) {
+      // Fallback gracefully without logo if fetch fails
+    }
   }
 
   function buildInvoicePdfBytes(inv) {
@@ -2144,8 +2191,13 @@
 
     // Subtle top accent bar & clean white corporate header
     rectFill(35, 804, 525, 4, theme.accent);
-    textAt(45, 774, 20, 'F2', inv.bizName, '0.06 0.09 0.16');
-    textAt(45, 756, 10, 'F1', `Carpentry & Woodwork | Mobile: ${inv.bizPhone}`, '0.35 0.42 0.50');
+    const hasLogo = Boolean(vmLogoPdfInfo.bytes && vmLogoPdfInfo.w > 0 && vmLogoPdfInfo.h > 0);
+    if (hasLogo) {
+      lines.push('q 44 0 0 44 45 748 cm /Im1 Do Q');
+    }
+    const brandX = hasLogo ? 98 : 45;
+    textAt(brandX, 774, 20, 'F2', inv.bizName, '0.06 0.09 0.16');
+    textAt(brandX, 756, 10, 'F1', `VM Carpentry & Interiors | Mobile: ${inv.bizPhone}`, '0.35 0.42 0.50');
     const docTitle = inv.docType || 'INVOICE';
     const docX = docTitle === 'PROFORMA INVOICE' ? 392 : 435;
     const docSize = docTitle === 'PROFORMA INVOICE' ? 14 : 17;
@@ -2231,28 +2283,45 @@
     textAt(420, 72, 10, 'F2', `For ${inv.bizName}`);
 
     const stream = lines.join('\n');
-    const objs = [
-      '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
-      '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
-      '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >> endobj',
-      '4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
-      '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj',
-      `6 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj`
+    const enc = new TextEncoder();
+    const hasImg = Boolean(vmLogoPdfInfo.bytes && vmLogoPdfInfo.w > 0 && vmLogoPdfInfo.h > 0);
+    const xobjRes = hasImg ? ' /XObject << /Im1 7 0 R >>' : '';
+    const textObjs = [
+      '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n',
+      '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n',
+      `3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >>${xobjRes} >> /Contents 6 0 R >> endobj\n`,
+      '4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n',
+      '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj\n',
+      `6 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj\n`
     ];
 
-    let pdf = '%PDF-1.4\n';
+    const parts = [enc.encode('%PDF-1.4\n')];
+    let bytePos = parts[0].length;
     const offsets = [0];
-    for (const o of objs) {
-      offsets.push(pdf.length);
-      pdf += o + '\n';
+    textObjs.forEach((o) => {
+      offsets.push(bytePos);
+      const b = enc.encode(o);
+      parts.push(b);
+      bytePos += b.length;
+    });
+    if (hasImg) {
+      offsets.push(bytePos);
+      const imgHead = enc.encode(
+        `7 0 obj << /Type /XObject /Subtype /Image /Width ${vmLogoPdfInfo.w} /Height ${vmLogoPdfInfo.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${vmLogoPdfInfo.bytes.length} >> stream\n`
+      );
+      const imgTail = enc.encode('\nendstream endobj\n');
+      parts.push(imgHead, vmLogoPdfInfo.bytes, imgTail);
+      bytePos += imgHead.length + vmLogoPdfInfo.bytes.length + imgTail.length;
     }
-    const xrefPos = pdf.length;
-    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
-    for (let i = 1; i <= objs.length; i++) {
-      pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+    const objCount = textObjs.length + (hasImg ? 1 : 0);
+    const xrefPos = bytePos;
+    let xref = `xref\n0 ${objCount + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= objCount; i++) {
+      xref += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
     }
-    pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
-    return new Blob([pdf], { type: 'application/pdf' });
+    xref += `trailer << /Size ${objCount + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+    parts.push(enc.encode(xref));
+    return new Blob(parts, { type: 'application/pdf' });
   }
 
   function renderCloudFields() {
@@ -3450,12 +3519,103 @@
       });
     }
 
+    const runSavedInvoiceAction = (target) => {
+      const printBtn = target.closest('[data-print-inv]');
+      if (printBtn) {
+        const inv = state.invoices.find((x) => x.id === printBtn.dataset.printInv);
+        if (!inv) return true;
+        if ($('invActionsModal')) $('invActionsModal').classList.remove('open');
+        renderInvoicePreview(inv);
+        const oldTitle = document.title;
+        document.title = `${inv.invNumber} - ${inv.clientName}`;
+        window.print();
+        document.title = oldTitle;
+        renderInvoicePreview();
+        return true;
+      }
+      const pdfBtn = target.closest('[data-pdf-inv]');
+      if (pdfBtn) {
+        const inv = state.invoices.find((x) => x.id === pdfBtn.dataset.pdfInv);
+        if (!inv) return true;
+        if ($('invActionsModal')) $('invActionsModal').classList.remove('open');
+        const blob = buildInvoicePdfBytes(inv);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        const safeName = (inv.invNumber || 'Invoice').replace(/[^a-zA-Z0-9_-]/g, '_');
+        a.download = `${safeName}.pdf`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast(`Downloaded ${safeName}.pdf`);
+        return true;
+      }
+      const waBtn = target.closest('[data-wa-inv]');
+      if (waBtn) {
+        const inv = state.invoices.find((x) => x.id === waBtn.dataset.waInv);
+        if (!inv) return true;
+        if ($('invActionsModal')) $('invActionsModal').classList.remove('open');
+        openWhatsApp(buildInvoiceWhatsAppText(inv), inv.clientPhone);
+        return true;
+      }
+      const sharePdfBtn = target.closest('[data-share-pdf-inv]');
+      if (sharePdfBtn) {
+        const inv = state.invoices.find((x) => x.id === sharePdfBtn.dataset.sharePdfInv);
+        if (!inv) return true;
+        if ($('invActionsModal')) $('invActionsModal').classList.remove('open');
+        const blob = buildInvoicePdfBytes(inv);
+        const safeName = (inv.invNumber || 'Invoice').replace(/[^a-zA-Z0-9_-]/g, '_');
+        sharePdfToWhatsAppOrDownload(blob, `${safeName}.pdf`, buildInvoiceWhatsAppText(inv), inv.clientPhone);
+        return true;
+      }
+      const delBtn = target.closest('[data-del-inv]');
+      if (delBtn) {
+        const delId = delBtn.dataset.delInv;
+        if ($('invActionsModal')) $('invActionsModal').classList.remove('open');
+        if (editingInvoiceId === delId) editingInvoiceId = null;
+        if (viewedInvoiceId === delId) viewedInvoiceId = null;
+        state.invoices = state.invoices.filter((x) => x.id !== delId);
+        saveData();
+        updateInvoicePreviewBar();
+        renderSavedInvoices();
+        showToast('Invoice deleted.');
+        return true;
+      }
+      return false;
+    };
+
+    if ($('invoicePreviewBar')) {
+      $('invoicePreviewBar').addEventListener('click', (e) => {
+        if (e.target.closest('#closeInvPreviewBarBtn')) {
+          viewedInvoiceId = null;
+          updateInvoicePreviewBar();
+          resetInvoiceFormToBlank({ sync: false });
+          return;
+        }
+        runSavedInvoiceAction(e.target);
+      });
+    }
+
+    if ($('invActionsBody')) {
+      $('invActionsBody').addEventListener('click', (e) => {
+        runSavedInvoiceAction(e.target);
+      });
+    }
+    if ($('closeInvActionsBtn') && $('invActionsModal')) {
+      $('closeInvActionsBtn').addEventListener('click', () => {
+        $('invActionsModal').classList.remove('open');
+      });
+      $('invActionsModal').addEventListener('click', (e) => {
+        if (e.target === $('invActionsModal')) $('invActionsModal').classList.remove('open');
+      });
+    }
+
     $('savedInvoicesWrap').addEventListener('click', (e) => {
       const viewBtn = e.target.closest('[data-view-inv]');
       if (viewBtn) {
         const inv = state.invoices.find((x) => x.id === viewBtn.dataset.viewInv);
         if (!inv) return;
+        viewedInvoiceId = inv.id;
         loadInvoiceIntoForm(inv, { editMode: false });
+        updateInvoicePreviewBar();
         const prev = $('invoicePreviewCard');
         if (prev) prev.scrollIntoView({ behavior: 'smooth', block: 'start' });
         showToast(`Viewing ${inv.invNumber}`);
@@ -3465,62 +3625,33 @@
       if (loadBtn) {
         const inv = state.invoices.find((x) => x.id === loadBtn.dataset.loadInv);
         if (!inv) return;
+        viewedInvoiceId = null;
+        updateInvoicePreviewBar();
         loadInvoiceIntoForm(inv, { editMode: true });
         const formCard = document.querySelector('#tab-invoice .card');
         if (formCard) formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
         showToast(`Editing ${inv.invNumber} — make changes and click Update Invoice.`);
         return;
       }
-      const printBtn = e.target.closest('[data-print-inv]');
-      if (printBtn) {
-        const inv = state.invoices.find((x) => x.id === printBtn.dataset.printInv);
-        if (!inv) return;
-        renderInvoicePreview(inv);
-        const oldTitle = document.title;
-        document.title = `${inv.invNumber} - ${inv.clientName}`;
-        window.print();
-        document.title = oldTitle;
-        renderInvoicePreview();
+      const moreBtn = e.target.closest('[data-more-inv]');
+      if (moreBtn) {
+        const inv = state.invoices.find((x) => x.id === moreBtn.dataset.moreInv);
+        if (!inv || !$('invActionsModal') || !$('invActionsBody')) return;
+        if ($('invActionsTitle')) {
+          $('invActionsTitle').textContent = `🧾 ${inv.invNumber} — ${inv.clientName}`;
+        }
+        $('invActionsBody').innerHTML = `
+          <button class="btn btn-secondary" data-print-inv="${esc(inv.id)}" type="button">🖨 Print Invoice</button>
+          <button class="btn btn-success" data-pdf-inv="${esc(inv.id)}" type="button">📥 Download PDF</button>
+          <button class="btn btn-success" data-wa-inv="${esc(inv.id)}" type="button">💬 Send on WhatsApp</button>
+          <button class="btn btn-primary" data-share-pdf-inv="${esc(inv.id)}" type="button">📤 Share PDF (WhatsApp)</button>
+          <hr style="border:none;border-top:1px solid var(--border);margin:4px 0;" />
+          <button class="btn btn-danger" data-del-inv="${esc(inv.id)}" type="button">🗑️ Delete Invoice</button>
+        `;
+        $('invActionsModal').classList.add('open');
         return;
       }
-      const pdfBtn = e.target.closest('[data-pdf-inv]');
-      if (pdfBtn) {
-        const inv = state.invoices.find((x) => x.id === pdfBtn.dataset.pdfInv);
-        if (!inv) return;
-        const blob = buildInvoicePdfBytes(inv);
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        const safeName = (inv.invNumber || 'Invoice').replace(/[^a-zA-Z0-9_-]/g, '_');
-        a.download = `${safeName}.pdf`;
-        a.click();
-        URL.revokeObjectURL(a.href);
-        showToast(`Downloaded ${safeName}.pdf`);
-        return;
-      }
-      const waBtn = e.target.closest('[data-wa-inv]');
-      if (waBtn) {
-        const inv = state.invoices.find((x) => x.id === waBtn.dataset.waInv);
-        if (!inv) return;
-        openWhatsApp(buildInvoiceWhatsAppText(inv), inv.clientPhone);
-        return;
-      }
-      const sharePdfBtn = e.target.closest('[data-share-pdf-inv]');
-      if (sharePdfBtn) {
-        const inv = state.invoices.find((x) => x.id === sharePdfBtn.dataset.sharePdfInv);
-        if (!inv) return;
-        const blob = buildInvoicePdfBytes(inv);
-        const safeName = (inv.invNumber || 'Invoice').replace(/[^a-zA-Z0-9_-]/g, '_');
-        sharePdfToWhatsAppOrDownload(blob, `${safeName}.pdf`, buildInvoiceWhatsAppText(inv), inv.clientPhone);
-        return;
-      }
-      const delBtn = e.target.closest('[data-del-inv]');
-      if (delBtn) {
-        if (editingInvoiceId === delBtn.dataset.delInv) editingInvoiceId = null;
-        state.invoices = state.invoices.filter((x) => x.id !== delBtn.dataset.delInv);
-        saveData();
-        renderSavedInvoices();
-        showToast('Invoice deleted.');
-      }
+      runSavedInvoiceAction(e.target);
     });
 
     // Cloud Sync Controls
@@ -5285,28 +5416,45 @@
     });
 
     const stream = lines.join('\n');
-    const objs = [
-      '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
-      '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
-      '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >> endobj',
-      '4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
-      '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj',
-      `6 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj`
+    const enc = new TextEncoder();
+    const hasImg = Boolean(vmLogoPdfInfo.bytes && vmLogoPdfInfo.w > 0 && vmLogoPdfInfo.h > 0);
+    const xobjRes = hasImg ? ' /XObject << /Im1 7 0 R >>' : '';
+    const textObjs = [
+      '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n',
+      '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n',
+      `3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >>${xobjRes} >> /Contents 6 0 R >> endobj\n`,
+      '4 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n',
+      '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj\n',
+      `6 0 obj << /Length ${stream.length} >> stream\n${stream}\nendstream endobj\n`
     ];
 
-    let pdf = '%PDF-1.4\n';
+    const parts = [enc.encode('%PDF-1.4\n')];
+    let bytePos = parts[0].length;
     const offsets = [0];
-    for (const o of objs) {
-      offsets.push(pdf.length);
-      pdf += o + '\n';
+    textObjs.forEach((o) => {
+      offsets.push(bytePos);
+      const b = enc.encode(o);
+      parts.push(b);
+      bytePos += b.length;
+    });
+    if (hasImg) {
+      offsets.push(bytePos);
+      const imgHead = enc.encode(
+        `7 0 obj << /Type /XObject /Subtype /Image /Width ${vmLogoPdfInfo.w} /Height ${vmLogoPdfInfo.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${vmLogoPdfInfo.bytes.length} >> stream\n`
+      );
+      const imgTail = enc.encode('\nendstream endobj\n');
+      parts.push(imgHead, vmLogoPdfInfo.bytes, imgTail);
+      bytePos += imgHead.length + vmLogoPdfInfo.bytes.length + imgTail.length;
     }
-    const xrefPos = pdf.length;
-    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
-    for (let i = 1; i <= objs.length; i++) {
-      pdf += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
+    const objCount = textObjs.length + (hasImg ? 1 : 0);
+    const xrefPos = bytePos;
+    let xref = `xref\n0 ${objCount + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= objCount; i++) {
+      xref += String(offsets[i]).padStart(10, '0') + ' 00000 n \n';
     }
-    pdf += `trailer << /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
-    return new Blob([pdf], { type: 'application/pdf' });
+    xref += `trailer << /Size ${objCount + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+    parts.push(enc.encode(xref));
+    return new Blob(parts, { type: 'application/pdf' });
   }
 
   function openEditPaymentModal(kind, id) {
@@ -6056,6 +6204,7 @@
     $('invNumber').value = `INV-${todayISO().replace(/-/g, '')}-01`;
 
     loadMetaFromUrlAndStorage();
+    preloadVmLogoForPdf();
     loadLocalData();
     pruneTypingPrefixJunk();
     seedDefaultMaterials();

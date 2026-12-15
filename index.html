@@ -6,27 +6,23 @@
   <meta name="theme-color" content="#18181b" />
   <title>Carpenter Attendance & Accounts</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="./images/vm-logo.jpg" type="image/jpeg" />
+  <link rel="apple-touch-icon" href="./images/vm-logo.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=37" />
+  <link rel="stylesheet" href="./styles.css?v=39" />
 </head>
 <body>
   <div class="app-shell">
     <aside class="app-sidebar no-print" aria-label="Primary Sidebar">
       <div class="sidebar-brand">
-        <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 48 48" width="38" height="38" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="48" height="48" rx="13" fill="rgba(245,158,11,0.18)" stroke="rgba(251,191,36,0.35)" stroke-width="1.5"/>
-            <path d="M12 31L29 14l5 5-17 17H12v-5z" fill="#fbbf24"/>
-            <path d="M27 16l5 5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
-            <path d="M13 15h10M13 20h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
-          </svg>
+        <div class="brand-logo">
+          <img src="./images/vm-logo.jpg" alt="VM Carpentry &amp; Interiors" class="brand-logo-img" />
         </div>
         <div class="sidebar-brand-text">
-          <span class="brand-kicker">VINOD MONTEIRO</span>
-          <h1>Carpenter Studio</h1>
+          <span class="brand-kicker">VM CARPENTRY</span>
+          <h1>&amp; Interiors</h1>
         </div>
       </div>
 
@@ -88,7 +84,7 @@
       <header class="app-header workspace-topbar no-print">
         <div class="header-inner">
           <div class="header-title">
-            <span class="topbar-badge">🪵 Carpentry &amp; Accounts</span>
+            <span class="topbar-badge"><img src="./images/vm-logo.jpg" alt="" class="topbar-logo-mini" /> VM Carpentry &amp; Interiors</span>
             <p class="topbar-sub">Site-wise Attendance, Wages, Advances, Materials &amp; Pro Invoices</p>
           </div>
           <div class="topbar-actions">
@@ -103,9 +99,12 @@
     <div class="hero-banner no-print">
       <img src="./images/hero-woodwork.jpg" alt="Modern carpentry workbench with oak wood and measuring tools" class="hero-img" />
       <div class="hero-overlay">
-        <div class="hero-text">
-          <span class="hero-chip">🪵 Vinod Monteiro • Carpentry &amp; Accounts</span>
-          <h2>Manage Workers, Sites, Wages &amp; Client Invoices</h2>
+        <div class="hero-brand-wrap">
+          <img src="./images/vm-logo.jpg" alt="VM Carpentry &amp; Interiors" class="hero-logo-img" />
+          <div class="hero-text">
+            <span class="hero-chip">VM Carpentry &amp; Interiors • Vinod Monteiro</span>
+            <h2>Manage Workers, Sites, Wages &amp; Client Invoices</h2>
+          </div>
         </div>
         <div class="hero-actions">
           <button class="btn btn-amber btn-sm" type="button" onclick="document.querySelector('[data-tab=attendance]').click()">📅 Log Attendance</button>
@@ -612,6 +611,7 @@
 
       <!-- Live Printable Invoice Preview -->
       <div class="card invoice-sheet" id="invoicePreviewCard">
+        <div id="invoicePreviewBar" class="inv-preview-bar no-print" style="display:none;"></div>
         <div id="invoicePreviewBody"></div>
       </div>
 
@@ -1288,6 +1288,17 @@
     </div>
   </div>
 
-  <script src="./app.js?v=37"></script>
+  <!-- Saved Invoice Quick Actions Modal -->
+  <div id="invActionsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="invActionsTitle">
+    <div class="modal-card" style="max-width:380px;">
+      <div class="card-header" style="margin-bottom:12px;">
+        <h3 id="invActionsTitle" style="margin:0;">🧾 Invoice Actions</h3>
+        <button id="closeInvActionsBtn" class="btn btn-secondary btn-sm" type="button">Close</button>
+      </div>
+      <div id="invActionsBody" class="inv-actions-modal-list"></div>
+    </div>
+  </div>
+
+  <script src="./app.js?v=39"></script>
 </body>
 </html>
