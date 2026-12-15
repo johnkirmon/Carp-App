@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#18181b" />
+  <meta name="theme-color" content="#1c1e22" />
   <title>Carpenter Attendance & Accounts</title>
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./images/vm-logo.jpg" type="image/jpeg" />
-  <link rel="apple-touch-icon" href="./images/vm-logo.jpg" />
+  <link rel="icon" href="./images/vm-logo.png" type="image/png" />
+  <link rel="apple-touch-icon" href="./images/vm-logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=39" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=40" />
 </head>
 <body>
   <div class="app-shell">
     <aside class="app-sidebar no-print" aria-label="Primary Sidebar">
       <div class="sidebar-brand">
         <div class="brand-logo">
-          <img src="./images/vm-logo.jpg" alt="VM Carpentry &amp; Interiors" class="brand-logo-img" />
+          <img src="./images/vm-logo.png" alt="VM Carpentry &amp; Interiors" class="brand-logo-img" />
         </div>
         <div class="sidebar-brand-text">
           <span class="brand-kicker">VM CARPENTRY</span>
@@ -28,47 +28,68 @@
 
       <nav class="tab-nav" aria-label="Main Navigation">
         <div class="tab-nav-inner">
-          <div class="nav-group-label">Daily Operations</div>
-          <button class="tab-btn active" data-tab="attendance" type="button">
-            <span class="tab-ico" aria-hidden="true">📅</span>
-            <span class="tab-lbl">1. Attendance</span>
-          </button>
-          <button class="tab-btn" data-tab="reports" type="button">
-            <span class="tab-ico" aria-hidden="true">📊</span>
-            <span class="tab-lbl">2. Reports</span>
-          </button>
-          <button class="tab-btn" data-tab="payments" type="button">
-            <span class="tab-ico" aria-hidden="true">💸</span>
-            <span class="tab-lbl">3. Payments</span>
-          </button>
+          <div class="nav-accordion-group open">
+            <button class="nav-group-toggle" type="button" aria-expanded="true">
+              <span>Daily Operations</span>
+              <span class="nav-chevron" aria-hidden="true">▾</span>
+            </button>
+            <div class="nav-group-items">
+              <button class="tab-btn active" data-tab="attendance" type="button">
+                <span class="tab-ico" aria-hidden="true">📅</span>
+                <span class="tab-lbl">1. Attendance</span>
+              </button>
+              <button class="tab-btn" data-tab="reports" type="button">
+                <span class="tab-ico" aria-hidden="true">📊</span>
+                <span class="tab-lbl">2. Reports</span>
+              </button>
+              <button class="tab-btn" data-tab="payments" type="button">
+                <span class="tab-ico" aria-hidden="true">💸</span>
+                <span class="tab-lbl">3. Payments</span>
+              </button>
+            </div>
+          </div>
 
-          <div class="nav-group-label">Sites, Billing &amp; Plans</div>
-          <button class="tab-btn" data-tab="manage" type="button">
-            <span class="tab-ico" aria-hidden="true">👷</span>
-            <span class="tab-lbl">4. Carpenters &amp; Sites</span>
-          </button>
-          <button class="tab-btn" data-tab="invoice" type="button">
-            <span class="tab-ico" aria-hidden="true">🧾</span>
-            <span class="tab-lbl">5. Invoice</span>
-          </button>
-          <button class="tab-btn" data-tab="materials" type="button">
-            <span class="tab-ico" aria-hidden="true">🧱</span>
-            <span class="tab-lbl">6. Materials</span>
-          </button>
-          <button class="tab-btn" data-tab="sketches" type="button">
-            <span class="tab-ico" aria-hidden="true">📐</span>
-            <span class="tab-lbl">7. Sketches &amp; Plans</span>
-          </button>
+          <div class="nav-accordion-group open">
+            <button class="nav-group-toggle" type="button" aria-expanded="true">
+              <span>Sites, Billing &amp; Plans</span>
+              <span class="nav-chevron" aria-hidden="true">▾</span>
+            </button>
+            <div class="nav-group-items">
+              <button class="tab-btn" data-tab="manage" type="button">
+                <span class="tab-ico" aria-hidden="true">👷</span>
+                <span class="tab-lbl">4. Carpenters &amp; Sites</span>
+              </button>
+              <button class="tab-btn" data-tab="invoice" type="button">
+                <span class="tab-ico" aria-hidden="true">🧾</span>
+                <span class="tab-lbl">5. Invoice</span>
+              </button>
+              <button class="tab-btn" data-tab="materials" type="button">
+                <span class="tab-ico" aria-hidden="true">🧱</span>
+                <span class="tab-lbl">6. Materials</span>
+              </button>
+              <button class="tab-btn" data-tab="sketches" type="button">
+                <span class="tab-ico" aria-hidden="true">📐</span>
+                <span class="tab-lbl">7. Sketches &amp; Plans</span>
+              </button>
+            </div>
+          </div>
 
-          <div class="nav-group-label">Sync &amp; Tools</div>
-          <button class="tab-btn" data-tab="cloud" type="button">
-            <span class="tab-ico" aria-hidden="true">☁️</span>
-            <span class="tab-lbl">Cloud Sync</span>
-          </button>
-          <button class="tab-btn" data-tab="install" type="button">
-            <span class="tab-ico" aria-hidden="true">📲</span>
-            <span class="tab-lbl">Install &amp; Backup</span>
-          </button>
+          <div class="nav-accordion-group open">
+            <button class="nav-group-toggle" type="button" aria-expanded="true">
+              <span>Sync &amp; Tools</span>
+              <span class="nav-chevron" aria-hidden="true">▾</span>
+            </button>
+            <div class="nav-group-items">
+              <button class="tab-btn" data-tab="cloud" type="button">
+                <span class="tab-ico" aria-hidden="true">☁️</span>
+                <span class="tab-lbl">Cloud Sync</span>
+              </button>
+              <button class="tab-btn" data-tab="install" type="button">
+                <span class="tab-ico" aria-hidden="true">📲</span>
+                <span class="tab-lbl">Install &amp; Backup</span>
+              </button>
+            </div>
+          </div>
         </div>
       </nav>
 
@@ -84,7 +105,7 @@
       <header class="app-header workspace-topbar no-print">
         <div class="header-inner">
           <div class="header-title">
-            <span class="topbar-badge"><img src="./images/vm-logo.jpg" alt="" class="topbar-logo-mini" /> VM Carpentry &amp; Interiors</span>
+            <span class="topbar-badge"><img src="./images/vm-logo.png" alt="" class="topbar-logo-mini" /> VM Carpentry &amp; Interiors</span>
             <p class="topbar-sub">Site-wise Attendance, Wages, Advances, Materials &amp; Pro Invoices</p>
           </div>
           <div class="topbar-actions">
@@ -100,7 +121,7 @@
       <img src="./images/hero-woodwork.jpg" alt="Modern carpentry workbench with oak wood and measuring tools" class="hero-img" />
       <div class="hero-overlay">
         <div class="hero-brand-wrap">
-          <img src="./images/vm-logo.jpg" alt="VM Carpentry &amp; Interiors" class="hero-logo-img" />
+          <img src="./images/vm-logo.png" alt="VM Carpentry &amp; Interiors" class="hero-logo-img" />
           <div class="hero-text">
             <span class="hero-chip">VM Carpentry &amp; Interiors • Vinod Monteiro</span>
             <h2>Manage Workers, Sites, Wages &amp; Client Invoices</h2>
@@ -1299,6 +1320,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=39"></script>
+  <script src="./app.js?v=40"></script>
 </body>
 </html>

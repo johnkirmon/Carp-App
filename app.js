@@ -38,7 +38,8 @@
     const n = Number(v);
     return Number.isFinite(n) ? n : 0;
   };
-  const money = (v) => '₹' + Math.round(num(v)).toLocaleString('en-IN');
+  const money = (v) =>
+    '₹' + num(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   function esc(str) {
     return String(str ?? '')
@@ -256,7 +257,16 @@
   // --- Navigation ---
   function switchTab(tabName) {
     document.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.tab === tabName);
+      const isMatch = btn.dataset.tab === tabName;
+      btn.classList.toggle('active', isMatch);
+      if (isMatch) {
+        const grp = btn.closest('.nav-accordion-group');
+        if (grp) {
+          grp.classList.add('open');
+          const toggle = grp.querySelector('.nav-group-toggle');
+          if (toggle) toggle.setAttribute('aria-expanded', 'true');
+        }
+      }
     });
     document.querySelectorAll('.tab-panel').forEach((panel) => {
       panel.classList.toggle('active', panel.id === `tab-${tabName}`);
@@ -1761,7 +1771,7 @@
     body.innerHTML = `
       <div class="inv-head">
         <div class="inv-biz-wrap">
-          <div class="inv-biz-badge" style="padding:0;overflow:hidden;border:1px solid #d6d3d1;"><img src="./images/vm-logo.jpg" alt="VM Carpentry &amp; Interiors" class="inv-logo-img" /></div>
+          <div class="inv-biz-badge" style="padding:0;overflow:hidden;background:transparent;border:none;"><img src="./images/vm-logo.png" alt="VM Carpentry &amp; Interiors" class="inv-logo-img" /></div>
           <div>
             <h2 class="inv-biz-title">${esc(inv.bizName)}</h2>
             <p class="inv-biz-sub">VM Carpentry &amp; Interiors • Mobile: ${esc(inv.bizPhone)}</p>
@@ -2146,10 +2156,26 @@
 
   async function preloadVmLogoForPdf() {
     try {
-      const res = await fetch('./images/vm-logo.jpg');
-      if (!res.ok) return;
-      const buf = await res.arrayBuffer();
-      const u8 = new Uint8Array(buf);
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = './images/vm-logo.png';
+      });
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(img, 0, 0, size, size);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const b64 = dataUrl.split(',')[1];
+      const bin = atob(b64);
+      const u8 = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
       const dims = parseJpegDimensions(u8);
       if (dims && dims.w > 0 && dims.h > 0) {
         vmLogoPdfInfo.bytes = u8;
@@ -2157,7 +2183,7 @@
         vmLogoPdfInfo.h = dims.h;
       }
     } catch (_) {
-      // Fallback gracefully without logo if fetch fails
+      // Fallback gracefully without logo if load fails
     }
   }
 
@@ -2168,7 +2194,8 @@
         .replace(/\\/g, '\\\\')
         .replace(/\(/g, '\\(')
         .replace(/\)/g, '\\)');
-    const rs = (v) => 'Rs. ' + Math.round(num(v)).toLocaleString('en-IN');
+    const rs = (v) =>
+      'Rs. ' + num(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     const lines = [];
     const tpl = inv.template || 'slate';
@@ -2347,7 +2374,15 @@
 
   // --- Event Listeners ---
   function bindEvents() {
-    // Tabs
+    // Sidebar Accordion & Tabs
+    document.querySelectorAll('.nav-group-toggle').forEach((toggle) => {
+      toggle.addEventListener('click', () => {
+        const grp = toggle.closest('.nav-accordion-group');
+        if (!grp) return;
+        const isOpen = grp.classList.toggle('open');
+        toggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+    });
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
@@ -5740,7 +5775,8 @@
         .replace(/\\/g, '\\\\')
         .replace(/\(/g, '\\(')
         .replace(/\)/g, '\\)');
-    const rs = (v) => 'Rs. ' + Math.round(num(v)).toLocaleString('en-IN');
+    const rs = (v) =>
+      'Rs. ' + num(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     const lines = [];
     const textAt = (x, y, size, font, str, rgb = '0.06 0.09 0.16') => {
@@ -5825,14 +5861,13 @@
     return new Blob([pdf], { type: 'application/pdf' });
   }
 
-  async function sharePdfToWhatsAppOrDownload(blob, filename, fallbackText, phone) {
+  async function sharePdfToWhatsAppOrDownload(blob, filename) {
     try {
       const file = new File([blob], filename, { type: 'application/pdf' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: filename,
-          text: fallbackText
+          title: filename
         });
         return;
       }
@@ -5844,7 +5879,7 @@
     a.download = filename;
     a.click();
     URL.revokeObjectURL(a.href);
-    openWhatsApp(fallbackText, phone);
+    showToast('PDF downloaded! Attach it directly in WhatsApp.');
   }
 
   // --- Full Details & Edit Modals ---
@@ -6191,7 +6226,45 @@
   }
 
   // --- Init ---
+  function smartCapitalizeText(val, { mode = 'words' } = {}) {
+    const str = String(val ?? '');
+    if (!str.trim()) return str;
+    if (mode === 'sentence') {
+      return str.replace(/^\s*([a-z])/, (_, ch) => ch.toUpperCase());
+    }
+    return str.replace(/\b([a-z])([a-z0-9']*)/g, (full, first, rest) => {
+      if (full.length > 1 && full === full.toUpperCase()) return full;
+      return first.toUpperCase() + rest;
+    });
+  }
+
+  function enableSpellcheckAndCapitalization() {
+    const skipIds = new Set(['invNumber', 'cloudDbUrlInput', 'roomPinInput']);
+    const applyAttrs = (el) => {
+      if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
+      if (el.tagName === 'INPUT' && el.type && !['text', 'search'].includes(el.type)) return;
+      if (skipIds.has(el.id)) return;
+      el.setAttribute('spellcheck', 'true');
+      el.setAttribute('autocapitalize', el.id === 'invNotes' ? 'sentences' : 'words');
+    };
+    document.querySelectorAll('input, textarea').forEach(applyAttrs);
+    document.addEventListener('focusin', (e) => applyAttrs(e.target));
+    document.addEventListener('change', (e) => {
+      const el = e.target;
+      if (!el || (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')) return;
+      if (el.tagName === 'INPUT' && el.type && !['text', 'search'].includes(el.type)) return;
+      if (skipIds.has(el.id)) return;
+      const mode = el.tagName === 'TEXTAREA' || el.id === 'invNotes' || el.id.toLowerCase().includes('note') ? 'sentence' : 'words';
+      const formatted = smartCapitalizeText(el.value, { mode });
+      if (formatted !== el.value) {
+        el.value = formatted;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+  }
+
   function init() {
+    enableSpellcheckAndCapitalization();
     $('attDate').value = todayISO();
     $('clientAdvDate').value = todayISO();
     $('payDate').value = todayISO();
