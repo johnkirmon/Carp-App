@@ -1193,8 +1193,79 @@
 
   // --- Invoice Builder (Vinod Billing Software + Extra Work) & Direct PDF ---
   let editingInvoiceId = null;
-  let invSqftItems = [{ itemName: 'KITCHEN', elevation: 'A', areas: [{ h: 0, w: 0 }], cutouts: [{ h: 0, w: 0 }], rate: 150 }];
-  let invItems = [{ description: 'Carpentry Work / Labor', unit: 'qty', qty: 1, widthMm: 0, heightMm: 0, rate: 0 }];
+  let invSqftItems = [{ itemName: '', elevation: '', areas: [{ h: 0, w: 0 }], cutouts: [{ h: 0, w: 0 }], rate: 150 }];
+  let invItems = [{ description: '', unit: 'qty', qty: 0, widthMm: 0, heightMm: 0, rate: 0 }];
+
+  function getDocNumberPrefix(docType = 'INVOICE') {
+    if (docType === 'QUOTATION') return 'QUOT';
+    if (docType === 'PROFORMA INVOICE') return 'PI';
+    return 'INV';
+  }
+
+  function isDuplicateInvoiceNumber(numStr, excludeId = null) {
+    const target = String(numStr || '').trim().toLowerCase();
+    if (!target) return false;
+    return (state.invoices || []).some(
+      (x) => x.id !== excludeId && String(x.invNumber || '').trim().toLowerCase() === target
+    );
+  }
+
+  function getNextInvoiceNumber(docType = 'INVOICE') {
+    const prefix = getDocNumberPrefix(docType);
+    const re = new RegExp(`^${prefix}-(\\d+)$`, 'i');
+    let maxN = 0;
+    (state.invoices || []).forEach((inv) => {
+      const m = String(inv.invNumber || '').trim().match(re);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (Number.isFinite(n) && n > maxN) maxN = n;
+      }
+    });
+    let nextN = maxN + 1;
+    while (isDuplicateInvoiceNumber(`${prefix}-${String(nextN).padStart(3, '0')}`)) {
+      nextN += 1;
+    }
+    return `${prefix}-${String(nextN).padStart(3, '0')}`;
+  }
+
+  function validateInvoiceBeforeSave(inv, { excludeId = null } = {}) {
+    const rawClient = $('invClientName') ? $('invClientName').value.trim() : String(inv.clientName || '').trim();
+    if (!rawClient) {
+      return 'Please enter Client Name before saving the invoice.';
+    }
+    const hasSqft = (inv.sqftItems || []).some((x) => num(x.sqft) > 0);
+    const hasExtra = (inv.items || []).some((x) => num(x.amount) > 0);
+    if (!hasSqft && !hasExtra) {
+      return 'Cannot save a blank invoice. Enter at least one Sq.ft item (H × W) or Extra Work item (Qty & Rate).';
+    }
+    if (isDuplicateInvoiceNumber(inv.invNumber, excludeId)) {
+      return `Invoice number "${inv.invNumber}" already exists! Please use a unique invoice number.`;
+    }
+    return null;
+  }
+
+  function resetInvoiceFormToBlank({ sync = true } = {}) {
+    editingInvoiceId = null;
+    state.invoiceDraft = null;
+    if ($('invSiteSelect')) $('invSiteSelect').value = '';
+    if ($('invClientName')) $('invClientName').value = '';
+    if ($('invClientPhone')) $('invClientPhone').value = '';
+    if ($('invClientAddress')) $('invClientAddress').value = '';
+    if ($('invAdvancePaid')) $('invAdvancePaid').value = '0';
+    if ($('invAdvanceDate')) $('invAdvanceDate').value = '';
+    if ($('invAdvanceFrom')) $('invAdvanceFrom').value = '';
+    if ($('invDiscountPct')) $('invDiscountPct').value = '0';
+    if ($('invDate')) $('invDate').value = todayISO();
+    const docType = $('invDocType') ? $('invDocType').value : 'INVOICE';
+    if ($('invNumber')) $('invNumber').value = getNextInvoiceNumber(docType);
+    const defaultRate = $('invSqftRate') ? num($('invSqftRate').value) : 150;
+    invSqftItems = [{ itemName: '', elevation: '', areas: [{ h: 0, w: 0 }], cutouts: [{ h: 0, w: 0 }], rate: defaultRate }];
+    invItems = [{ description: '', unit: 'qty', qty: 0, widthMm: 0, heightMm: 0, rate: 0 }];
+    saveData({ sync });
+    updateInvoiceEditBanner();
+    renderInvoiceItems();
+    renderInvoiceSiteSummary();
+  }
 
   function updateInvoiceEditBanner() {
     const banner = $('invEditBanner');
@@ -1207,7 +1278,7 @@
         banner.style.display = 'none';
         banner.innerHTML = '';
       }
-      if (saveBtn) saveBtn.textContent = '💾 Save to History';
+      if (saveBtn) saveBtn.textContent = '💾 Save Invoice';
       if (saveNewBtn) saveNewBtn.style.display = 'none';
       return;
     }
@@ -1641,10 +1712,10 @@
     }
   }
 
-  function renderInvoicePreview() {
+  function renderInvoicePreview(overrideInv = null) {
     const body = $('invoicePreviewBody');
     const card = $('invoicePreviewCard');
-    const inv = getInvoiceFormValues();
+    const inv = overrideInv || getInvoiceFormValues();
 
     if ($('invLiveTotalsBar')) {
       $('invLiveTotalsBar').innerHTML = `
@@ -2019,9 +2090,12 @@
                 <td class="${num(inv.balanceDue) <= 0 ? 'text-pos' : 'text-neg'}"><strong>${money(inv.balanceDue)}</strong></td>
                 <td>
                   <div class="btn-row" style="gap:4px;">
-                    <button class="btn btn-secondary btn-sm" data-view-inv="${esc(inv.id)}" type="button">👁 View</button>
-                    <button class="btn btn-primary btn-sm" data-load-inv="${esc(inv.id)}" type="button">✏️ Edit</button>
-                    <button class="btn btn-success btn-sm" data-pdf-inv="${esc(inv.id)}" type="button">📥 PDF</button>
+                    <button class="btn btn-secondary btn-sm" data-view-inv="${esc(inv.id)}" type="button" title="Preview">👁 View</button>
+                    <button class="btn btn-primary btn-sm" data-load-inv="${esc(inv.id)}" type="button" title="Edit Invoice">✏️ Edit</button>
+                    <button class="btn btn-secondary btn-sm" data-print-inv="${esc(inv.id)}" type="button" title="Print Invoice">🖨 Print</button>
+                    <button class="btn btn-success btn-sm" data-pdf-inv="${esc(inv.id)}" type="button" title="Download PDF">📥 PDF</button>
+                    <button class="btn btn-success btn-sm" data-wa-inv="${esc(inv.id)}" type="button" title="Send on WhatsApp">💬 WhatsApp</button>
+                    <button class="btn btn-primary btn-sm" data-share-pdf-inv="${esc(inv.id)}" type="button" title="Share PDF on WhatsApp">📤 Share PDF</button>
                     <button class="btn btn-danger btn-sm" data-del-inv="${esc(inv.id)}" type="button">Delete</button>
                   </div>
                 </td>
@@ -2996,6 +3070,12 @@
     });
     if ($('invDocType')) {
       $('invDocType').addEventListener('change', () => {
+        if (!editingInvoiceId && $('invNumber')) {
+          const cur = $('invNumber').value.trim();
+          if (!cur || /^(INV|QUOT|PI)-/i.test(cur)) {
+            $('invNumber').value = getNextInvoiceNumber($('invDocType').value);
+          }
+        }
         renderInvoicePreview();
         saveInvoiceDraft({ sync: true });
       });
@@ -3120,25 +3200,9 @@
     });
 
     $('invClearDraftBtn').addEventListener('click', () => {
-      editingInvoiceId = null;
-      state.invoiceDraft = null;
-      $('invSiteSelect').value = '';
-      $('invClientName').value = '';
-      $('invClientPhone').value = '';
-      $('invClientAddress').value = '';
-      $('invAdvancePaid').value = '0';
-      if ($('invAdvanceDate')) $('invAdvanceDate').value = '';
-      if ($('invAdvanceFrom')) $('invAdvanceFrom').value = '';
       if ($('matDate')) $('matDate').value = todayISO();
       if ($('matIndentDate')) $('matIndentDate').value = todayISO();
-      $('invDate').value = todayISO();
-      $('invNumber').value = `INV-${todayISO().replace(/-/g, '')}-01`;
-      const defaultRate = $('invSqftRate') ? num($('invSqftRate').value) : 150;
-      invSqftItems = [{ itemName: 'KITCHEN', elevation: 'A', areas: [{ h: 0, w: 0 }], cutouts: [{ h: 0, w: 0 }], rate: defaultRate }];
-      invItems = [{ description: 'Carpentry Work / Labor', unit: 'qty', qty: 1, widthMm: 0, heightMm: 0, rate: 0 }];
-      saveData({ sync: true });
-      updateInvoiceEditBanner();
-      renderInvoiceItems();
+      resetInvoiceFormToBlank({ sync: true });
       showToast('Started fresh invoice.');
     });
 
@@ -3214,25 +3278,29 @@
       saveInvoiceDraft({ sync: true });
     });
 
-    $('invPrintBtn').addEventListener('click', () => {
-      const inv = getInvoiceFormValues();
-      const oldTitle = document.title;
-      document.title = `${inv.invNumber} - ${inv.clientName}`;
-      window.print();
-      document.title = oldTitle;
-    });
+    if ($('invPrintBtn')) {
+      $('invPrintBtn').addEventListener('click', () => {
+        const inv = getInvoiceFormValues();
+        const oldTitle = document.title;
+        document.title = `${inv.invNumber} - ${inv.clientName}`;
+        window.print();
+        document.title = oldTitle;
+      });
+    }
 
-    $('invDownloadPdfBtn').addEventListener('click', () => {
-      const inv = getInvoiceFormValues();
-      const blob = buildInvoicePdfBytes(inv);
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      const safeName = (inv.invNumber || 'Invoice').replace(/[^a-zA-Z0-9_-]/g, '_');
-      a.download = `${safeName}.pdf`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      showToast('PDF downloaded!');
-    });
+    if ($('invDownloadPdfBtn')) {
+      $('invDownloadPdfBtn').addEventListener('click', () => {
+        const inv = getInvoiceFormValues();
+        const blob = buildInvoicePdfBytes(inv);
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        const safeName = (inv.invNumber || 'Invoice').replace(/[^a-zA-Z0-9_-]/g, '_');
+        a.download = `${safeName}.pdf`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast('PDF downloaded!');
+      });
+    }
 
     if ($('invWhatsappBtn')) {
       $('invWhatsappBtn').addEventListener('click', () => {
@@ -3309,41 +3377,57 @@
       if (editingInvoiceId) {
         const idx = state.invoices.findIndex((x) => x.id === editingInvoiceId);
         if (idx !== -1) {
+          const err = validateInvoiceBeforeSave(inv, { excludeId: editingInvoiceId });
+          if (err) {
+            showToast(err);
+            return;
+          }
           state.invoices[idx] = {
             ...state.invoices[idx],
             ...inv,
             id: editingInvoiceId,
             updatedAt: new Date().toISOString()
           };
-          editingInvoiceId = null;
-          saveData();
+          resetInvoiceFormToBlank({ sync: true });
           renderSavedInvoices();
-          showToast('Invoice updated!');
+          showToast('Invoice updated! Form cleared for next invoice.');
           return;
         }
+      }
+      const err = validateInvoiceBeforeSave(inv, { excludeId: null });
+      if (err) {
+        showToast(err);
+        return;
       }
       state.invoices.push({
         id: uid(),
         ...inv,
         createdAt: new Date().toISOString()
       });
-      saveData();
+      resetInvoiceFormToBlank({ sync: true });
       renderSavedInvoices();
-      showToast('Invoice saved to history.');
+      showToast(`Invoice ${inv.invNumber} saved! Form cleared for next invoice.`);
     });
 
     if ($('invSaveNewBtn')) {
       $('invSaveNewBtn').addEventListener('click', () => {
         const inv = getInvoiceFormValues();
-        editingInvoiceId = null;
+        if (isDuplicateInvoiceNumber(inv.invNumber)) {
+          inv.invNumber = getNextInvoiceNumber(inv.docType);
+        }
+        const err = validateInvoiceBeforeSave(inv, { excludeId: null });
+        if (err) {
+          showToast(err);
+          return;
+        }
         state.invoices.push({
           id: uid(),
           ...inv,
           createdAt: new Date().toISOString()
         });
-        saveData();
+        resetInvoiceFormToBlank({ sync: true });
         renderSavedInvoices();
-        showToast('Saved as new invoice copy.');
+        showToast(`Saved as new invoice ${inv.invNumber}!`);
       });
     }
 
@@ -3387,6 +3471,18 @@
         showToast(`Editing ${inv.invNumber} — make changes and click Update Invoice.`);
         return;
       }
+      const printBtn = e.target.closest('[data-print-inv]');
+      if (printBtn) {
+        const inv = state.invoices.find((x) => x.id === printBtn.dataset.printInv);
+        if (!inv) return;
+        renderInvoicePreview(inv);
+        const oldTitle = document.title;
+        document.title = `${inv.invNumber} - ${inv.clientName}`;
+        window.print();
+        document.title = oldTitle;
+        renderInvoicePreview();
+        return;
+      }
       const pdfBtn = e.target.closest('[data-pdf-inv]');
       if (pdfBtn) {
         const inv = state.invoices.find((x) => x.id === pdfBtn.dataset.pdfInv);
@@ -3399,6 +3495,22 @@
         a.click();
         URL.revokeObjectURL(a.href);
         showToast(`Downloaded ${safeName}.pdf`);
+        return;
+      }
+      const waBtn = e.target.closest('[data-wa-inv]');
+      if (waBtn) {
+        const inv = state.invoices.find((x) => x.id === waBtn.dataset.waInv);
+        if (!inv) return;
+        openWhatsApp(buildInvoiceWhatsAppText(inv), inv.clientPhone);
+        return;
+      }
+      const sharePdfBtn = e.target.closest('[data-share-pdf-inv]');
+      if (sharePdfBtn) {
+        const inv = state.invoices.find((x) => x.id === sharePdfBtn.dataset.sharePdfInv);
+        if (!inv) return;
+        const blob = buildInvoicePdfBytes(inv);
+        const safeName = (inv.invNumber || 'Invoice').replace(/[^a-zA-Z0-9_-]/g, '_');
+        sharePdfToWhatsAppOrDownload(blob, `${safeName}.pdf`, buildInvoiceWhatsAppText(inv), inv.clientPhone);
         return;
       }
       const delBtn = e.target.closest('[data-del-inv]');
@@ -5949,6 +6061,9 @@
     seedDefaultMaterials();
     loadDraftFromDate($('attDate').value);
     restoreInvoiceDraft();
+    if (!$('invNumber').value.trim() || isDuplicateInvoiceNumber($('invNumber').value)) {
+      $('invNumber').value = getNextInvoiceNumber($('invDocType') ? $('invDocType').value : 'INVOICE');
+    }
     bindEvents();
     renderAll();
 

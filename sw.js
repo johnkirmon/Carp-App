@@ -1,9 +1,9 @@
-const CACHE_NAME = 'carpenter-app-v34';
+const CACHE_NAME = 'carpenter-app-v37';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=34',
-  './app.js?v=34',
+  './styles.css?v=37',
+  './app.js?v=37',
   './manifest.json',
   './icon.svg',
   './images/hero-woodwork.jpg',

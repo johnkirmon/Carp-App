@@ -3,69 +3,102 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#174ea6" />
+  <meta name="theme-color" content="#18181b" />
   <title>Carpenter Attendance & Accounts</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=34" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=37" />
 </head>
 <body>
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="header-brand">
+  <div class="app-shell">
+    <aside class="app-sidebar no-print" aria-label="Primary Sidebar">
+      <div class="sidebar-brand">
         <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 48 48" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="48" height="48" rx="12" fill="rgba(255,255,255,0.18)"/>
+          <svg viewBox="0 0 48 48" width="38" height="38" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="48" height="48" rx="13" fill="rgba(245,158,11,0.18)" stroke="rgba(251,191,36,0.35)" stroke-width="1.5"/>
             <path d="M12 31L29 14l5 5-17 17H12v-5z" fill="#fbbf24"/>
             <path d="M27 16l5 5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
             <path d="M13 15h10M13 20h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
           </svg>
         </div>
-        <div class="header-title">
-          <h1>Carpenter Attendance &amp; Accounts</h1>
-          <p>Site-wise Attendance, Wages, Client Advances &amp; Pro Invoices</p>
+        <div class="sidebar-brand-text">
+          <span class="brand-kicker">VINOD MONTEIRO</span>
+          <h1>Carpenter Studio</h1>
         </div>
       </div>
-      <button id="headerSyncPill" class="sync-pill" type="button" title="Open Cloud Sync">
-        <span id="headerSyncDot">●</span>
-        <span id="headerSyncText">Local Mode</span>
-      </button>
-    </div>
-  </header>
 
-  <nav class="tab-nav" aria-label="Main Navigation">
-    <div class="tab-nav-inner">
-      <button class="tab-btn active" data-tab="attendance" type="button">
-        <span class="tab-ico" aria-hidden="true">📅</span> 1. Attendance
-      </button>
-      <button class="tab-btn" data-tab="reports" type="button">
-        <span class="tab-ico" aria-hidden="true">📊</span> 2. Reports
-      </button>
-      <button class="tab-btn" data-tab="payments" type="button">
-        <span class="tab-ico" aria-hidden="true">💸</span> 3. Payments
-      </button>
-      <button class="tab-btn" data-tab="manage" type="button">
-        <span class="tab-ico" aria-hidden="true">👷</span> 4. Carpenters &amp; Sites
-      </button>
-      <button class="tab-btn" data-tab="invoice" type="button">
-        <span class="tab-ico" aria-hidden="true">🧾</span> 5. Invoice
-      </button>
-      <button class="tab-btn" data-tab="materials" type="button">
-        <span class="tab-ico" aria-hidden="true">🧱</span> 6. Materials
-      </button>
-      <button class="tab-btn" data-tab="sketches" type="button">
-        <span class="tab-ico" aria-hidden="true">📐</span> 7. Sketches &amp; Plans
-      </button>
-      <button class="tab-btn" data-tab="cloud" type="button">
-        <span class="tab-ico" aria-hidden="true">☁️</span> Cloud Sync
-      </button>
-      <button class="tab-btn" data-tab="install" type="button">
-        <span class="tab-ico" aria-hidden="true">📲</span> Install &amp; Backup
-      </button>
-    </div>
-  </nav>
+      <nav class="tab-nav" aria-label="Main Navigation">
+        <div class="tab-nav-inner">
+          <div class="nav-group-label">Daily Operations</div>
+          <button class="tab-btn active" data-tab="attendance" type="button">
+            <span class="tab-ico" aria-hidden="true">📅</span>
+            <span class="tab-lbl">1. Attendance</span>
+          </button>
+          <button class="tab-btn" data-tab="reports" type="button">
+            <span class="tab-ico" aria-hidden="true">📊</span>
+            <span class="tab-lbl">2. Reports</span>
+          </button>
+          <button class="tab-btn" data-tab="payments" type="button">
+            <span class="tab-ico" aria-hidden="true">💸</span>
+            <span class="tab-lbl">3. Payments</span>
+          </button>
 
-  <main class="container">
+          <div class="nav-group-label">Sites, Billing &amp; Plans</div>
+          <button class="tab-btn" data-tab="manage" type="button">
+            <span class="tab-ico" aria-hidden="true">👷</span>
+            <span class="tab-lbl">4. Carpenters &amp; Sites</span>
+          </button>
+          <button class="tab-btn" data-tab="invoice" type="button">
+            <span class="tab-ico" aria-hidden="true">🧾</span>
+            <span class="tab-lbl">5. Invoice</span>
+          </button>
+          <button class="tab-btn" data-tab="materials" type="button">
+            <span class="tab-ico" aria-hidden="true">🧱</span>
+            <span class="tab-lbl">6. Materials</span>
+          </button>
+          <button class="tab-btn" data-tab="sketches" type="button">
+            <span class="tab-ico" aria-hidden="true">📐</span>
+            <span class="tab-lbl">7. Sketches &amp; Plans</span>
+          </button>
+
+          <div class="nav-group-label">Sync &amp; Tools</div>
+          <button class="tab-btn" data-tab="cloud" type="button">
+            <span class="tab-ico" aria-hidden="true">☁️</span>
+            <span class="tab-lbl">Cloud Sync</span>
+          </button>
+          <button class="tab-btn" data-tab="install" type="button">
+            <span class="tab-ico" aria-hidden="true">📲</span>
+            <span class="tab-lbl">Install &amp; Backup</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="headerSyncPill" class="sync-pill" type="button" title="Open Cloud Sync">
+          <span id="headerSyncDot">●</span>
+          <span id="headerSyncText">Local Mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="workspace-main">
+      <header class="app-header workspace-topbar no-print">
+        <div class="header-inner">
+          <div class="header-title">
+            <span class="topbar-badge">🪵 Carpentry &amp; Accounts</span>
+            <p class="topbar-sub">Site-wise Attendance, Wages, Advances, Materials &amp; Pro Invoices</p>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn btn-amber btn-sm" type="button" onclick="document.querySelector('[data-tab=attendance]').click()">📅 Attendance</button>
+            <button class="btn btn-primary btn-sm" type="button" onclick="document.querySelector('[data-tab=invoice]').click()">🧾 New Invoice</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="container">
     <!-- Hero Showcase Banner -->
     <div class="hero-banner no-print">
       <img src="./images/hero-woodwork.jpg" alt="Modern carpentry workbench with oak wood and measuring tools" class="hero-img" />
@@ -572,11 +605,7 @@
         </details>
 
         <div class="btn-row" style="margin-top:14px;">
-          <button id="invPrintBtn" class="btn btn-primary" type="button">🖨 Print Invoice</button>
-          <button id="invDownloadPdfBtn" class="btn btn-success" type="button">📥 Download PDF</button>
-          <button id="invWhatsappBtn" class="btn btn-success" type="button">💬 Send on WhatsApp</button>
-          <button id="invSharePdfBtn" class="btn btn-primary" type="button">📤 Share PDF (WhatsApp)</button>
-          <button id="invSaveBtn" class="btn btn-secondary" type="button">💾 Save to History</button>
+          <button id="invSaveBtn" class="btn btn-primary" type="button">💾 Save Invoice</button>
           <button id="invSaveNewBtn" class="btn btn-secondary" type="button" style="display:none;">➕ Save as New Copy</button>
         </div>
       </div>
@@ -922,7 +951,9 @@
         <button id="clearLocalDataBtn" class="btn btn-danger" type="button">⚠️ Delete All Local Data (Current PIN)</button>
       </div>
     </section>
-  </main>
+      </main>
+    </div>
+  </div>
 
   <!-- Quick Add Client / Site Modal -->
   <div id="quickSiteModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="quickSiteTitle">
@@ -1257,6 +1288,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=34"></script>
+  <script src="./app.js?v=37"></script>
 </body>
 </html>
