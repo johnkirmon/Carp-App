@@ -863,6 +863,8 @@
                   const nameBtn = tx.isSite
                     ? `<button type="button" class="name-link" data-open-site="${esc(tx.personId)}">${esc(findSite(tx.personId)?.name || 'Deleted Site')}</button>`
                     : `<button type="button" class="name-link" data-open-carp="${esc(tx.personId)}">${esc(findCarpenter(tx.personId)?.name || 'Deleted Carpenter')}</button>`;
+                  const typeLabel =
+                    tx.kind === 'Client Advance' ? (tx.paymentType || 'Advance Received') : tx.kind;
                   const badgeCls =
                     tx.kind === 'Wage Paid' ? 'badge-p' : tx.kind === 'Client Advance' ? 'badge-p' : 'badge-h';
                   const delAttr =
@@ -875,7 +877,7 @@
                   <tr>
                     <td>${esc(fmtDate(tx.date))}</td>
                     <td>${nameBtn}</td>
-                    <td><span class="badge ${badgeCls}">${tx.kind}</span></td>
+                    <td><span class="badge ${badgeCls}">${esc(typeLabel)}</span></td>
                     <td><strong>${money(tx.amount)}</strong></td>
                     <td>${esc(tx.receivedBy || '—')}</td>
                     <td>${esc(tx.receivedFrom || '—')}</td>
@@ -2757,6 +2759,7 @@
         siteId,
         date: $('clientAdvDate').value || todayISO(),
         amount,
+        paymentType: $('clientAdvType') ? $('clientAdvType').value : 'Advance Received',
         receivedBy: $('clientAdvReceivedBy') ? $('clientAdvReceivedBy').value.trim() : '',
         receivedFrom: $('clientAdvReceivedFrom') ? $('clientAdvReceivedFrom').value.trim() : '',
         careOf: $('clientAdvCareOf') ? $('clientAdvCareOf').value.trim() : '',
@@ -2876,6 +2879,9 @@
         if (!rec) return;
         rec.date = $('epDate').value || rec.date;
         rec.amount = num($('epAmount').value);
+        if (kind === 'Client Advance' && $('epPaymentType')) {
+          rec.paymentType = $('epPaymentType').value;
+        }
         rec.receivedBy = $('epReceivedBy').value.trim();
         if ($('epReceivedFrom')) rec.receivedFrom = $('epReceivedFrom').value.trim();
         if ($('epCareOf')) rec.careOf = $('epCareOf').value.trim();
@@ -5509,6 +5515,12 @@
     $('epId').value = rec.id;
     $('epKind').value = kind;
     $('epPersonName').value = `${kind} — ${personName}`;
+    if ($('epTypeGroup')) {
+      $('epTypeGroup').style.display = kind === 'Client Advance' ? 'flex' : 'none';
+    }
+    if ($('epPaymentType') && kind === 'Client Advance') {
+      $('epPaymentType').value = rec.paymentType || 'Advance Received';
+    }
     $('epDate').value = rec.date || todayISO();
     $('epAmount').value = String(num(rec.amount));
     $('epReceivedBy').value = rec.receivedBy || '';
@@ -6247,6 +6259,15 @@
       el.setAttribute('spellcheck', 'true');
       el.setAttribute('autocapitalize', el.id === 'invNotes' ? 'sentences' : 'words');
     };
+    document.addEventListener('click', (e) => {
+      const animBtn = e.target.closest('.btn');
+      if (animBtn) {
+        animBtn.classList.remove('btn-pop');
+        void animBtn.offsetWidth;
+        animBtn.classList.add('btn-pop');
+        setTimeout(() => animBtn.classList.remove('btn-pop'), 360);
+      }
+    });
     document.querySelectorAll('input, textarea').forEach(applyAttrs);
     document.addEventListener('focusin', (e) => applyAttrs(e.target));
     document.addEventListener('change', (e) => {

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=40" />
+  <link rel="stylesheet" href="./styles.css?v=43" />
 </head>
 <body>
   <div class="app-shell">
@@ -35,15 +35,32 @@
             </button>
             <div class="nav-group-items">
               <button class="tab-btn active" data-tab="attendance" type="button">
-                <span class="tab-ico" aria-hidden="true">📅</span>
+                <span class="tab-ico sb-ico-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
+                    <rect x="3" y="5" width="18" height="16" rx="4" stroke="currentColor" stroke-width="1.9"/>
+                    <path d="M3 9.5h18M8 3v3M16 3v3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                    <path d="M8.5 15l2.3 2.3 4.7-4.8" stroke="#ff7a47" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="sb-anim-tick"/>
+                  </svg>
+                </span>
                 <span class="tab-lbl">1. Attendance</span>
               </button>
               <button class="tab-btn" data-tab="reports" type="button">
-                <span class="tab-ico" aria-hidden="true">📊</span>
+                <span class="tab-ico sb-ico-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
+                    <rect x="4" y="13" width="4" height="7" rx="1.2" fill="#ff7a47" class="sb-anim-bar-1"/>
+                    <rect x="10" y="9" width="4" height="11" rx="1.2" fill="currentColor" class="sb-anim-bar-2"/>
+                    <rect x="16" y="5" width="4" height="15" rx="1.2" fill="#4ade80" class="sb-anim-bar-3"/>
+                  </svg>
+                </span>
                 <span class="tab-lbl">2. Reports</span>
               </button>
               <button class="tab-btn" data-tab="payments" type="button">
-                <span class="tab-ico" aria-hidden="true">💸</span>
+                <span class="tab-ico sb-ico-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
+                    <circle cx="12" cy="12" r="8.5" stroke="#ff7a47" stroke-width="1.9" class="sb-anim-coin"/>
+                    <path d="M9 8.5h6M9 11.5h6M12 11.5l3 4.5M9 11.5c1.8 0 3-.8 3-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
                 <span class="tab-lbl">3. Payments</span>
               </button>
             </div>
@@ -56,19 +73,48 @@
             </button>
             <div class="nav-group-items">
               <button class="tab-btn" data-tab="manage" type="button">
-                <span class="tab-ico" aria-hidden="true">👷</span>
+                <span class="tab-ico sb-ico-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
+                    <g class="sb-anim-tilt">
+                      <path d="M5 17l9-9 3 3-9 9H5v-3z" fill="#ff7a47"/>
+                      <path d="M13 9l3 3M16 6l2 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </g>
+                    <path d="M4 20h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                  </svg>
+                </span>
                 <span class="tab-lbl">4. Carpenters &amp; Sites</span>
               </button>
               <button class="tab-btn" data-tab="invoice" type="button">
-                <span class="tab-ico" aria-hidden="true">🧾</span>
+                <span class="tab-ico sb-ico-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
+                    <path d="M6 3h9l4 4v14H6V3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                    <path d="M15 3v4h4" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                    <path d="M9 11h6" stroke="#ff7a47" stroke-width="2" stroke-linecap="round" class="sb-anim-scan"/>
+                    <path d="M9 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                  </svg>
+                </span>
                 <span class="tab-lbl">5. Invoice</span>
               </button>
               <button class="tab-btn" data-tab="materials" type="button">
-                <span class="tab-ico" aria-hidden="true">🧱</span>
+                <span class="tab-ico sb-ico-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
+                    <rect x="4" y="14" width="16" height="5" rx="1.4" stroke="currentColor" stroke-width="1.8"/>
+                    <rect x="6" y="8.5" width="12" height="4.5" rx="1.3" stroke="#ff7a47" stroke-width="1.8" class="sb-anim-stack"/>
+                    <rect x="8.5" y="4" width="7" height="3.5" rx="1" fill="currentColor" class="sb-anim-stack"/>
+                  </svg>
+                </span>
                 <span class="tab-lbl">6. Materials</span>
               </button>
               <button class="tab-btn" data-tab="sketches" type="button">
-                <span class="tab-ico" aria-hidden="true">📐</span>
+                <span class="tab-ico sb-ico-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
+                    <path d="M4 20L20 4v16H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                    <g class="sb-anim-compass">
+                      <circle cx="12" cy="8" r="2" fill="#ff7a47"/>
+                      <path d="M12 10l-3.5 8M12 10l3.5 8" stroke="#ff7a47" stroke-width="1.8" stroke-linecap="round"/>
+                    </g>
+                  </svg>
+                </span>
                 <span class="tab-lbl">7. Sketches &amp; Plans</span>
               </button>
             </div>
@@ -81,11 +127,23 @@
             </button>
             <div class="nav-group-items">
               <button class="tab-btn" data-tab="cloud" type="button">
-                <span class="tab-ico" aria-hidden="true">☁️</span>
+                <span class="tab-ico sb-ico-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
+                    <path d="M7 18h10a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.4 8.5 4.5 4.5 0 0 0 7 18z" stroke="currentColor" stroke-width="1.8"/>
+                    <g class="sb-anim-spin">
+                      <path d="M10 12.2a2.5 2.5 0 0 1 3.8-.3M14 14.3a2.5 2.5 0 0 1-3.8.3" stroke="#ff7a47" stroke-width="1.8" stroke-linecap="round"/>
+                    </g>
+                  </svg>
+                </span>
                 <span class="tab-lbl">Cloud Sync</span>
               </button>
               <button class="tab-btn" data-tab="install" type="button">
-                <span class="tab-ico" aria-hidden="true">📲</span>
+                <span class="tab-ico sb-ico-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
+                    <rect x="6.5" y="3" width="11" height="18" rx="2.5" stroke="currentColor" stroke-width="1.8"/>
+                    <path d="M12 8v6m0 0l-2.5-2.5M12 14l2.5-2.5" stroke="#ff7a47" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="sb-anim-drop"/>
+                  </svg>
+                </span>
                 <span class="tab-lbl">Install &amp; Backup</span>
               </button>
             </div>
@@ -136,6 +194,21 @@
 
     <!-- TAB 1: ATTENDANCE (FIRST TAB) -->
     <section id="tab-attendance" class="tab-panel active">
+      <div class="tab-clipart-banner no-print">
+        <div class="clipart-icon anim-float" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="52" height="52" fill="none">
+            <rect x="8" y="12" width="48" height="44" rx="10" fill="rgba(255,90,31,0.14)" stroke="#ff5a1f" stroke-width="2.5"/>
+            <path d="M8 24h48" stroke="#ff5a1f" stroke-width="2.5"/>
+            <path d="M20 8v8M44 8v8" stroke="#1c1e22" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="32" cy="40" r="10" fill="#15803d" class="anim-pulse-soft"/>
+            <path d="M27.5 40l3.2 3.2 6-6.2" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="clipart-copy">
+          <strong>Daily Attendance &amp; Site Split Tracker</strong>
+          <span>Tick present/half-day workers, log OT &amp; split sites in seconds.</span>
+        </div>
+      </div>
       <div class="card">
         <div class="card-header">
           <h2>📅 Daily Attendance Entry</h2>
@@ -195,6 +268,20 @@
 
     <!-- TAB 2: REPORTS & WAGES -->
     <section id="tab-reports" class="tab-panel">
+      <div class="tab-clipart-banner no-print">
+        <div class="clipart-icon anim-float" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="52" height="52" fill="none">
+            <rect x="8" y="10" width="48" height="44" rx="10" fill="rgba(255,90,31,0.12)" stroke="#1c1e22" stroke-width="2"/>
+            <rect x="16" y="34" width="8" height="14" rx="3" fill="#ff5a1f" class="anim-bar-1"/>
+            <rect x="28" y="24" width="8" height="24" rx="3" fill="#1c1e22" class="anim-bar-2"/>
+            <rect x="40" y="17" width="8" height="31" rx="3" fill="#15803d" class="anim-bar-3"/>
+          </svg>
+        </div>
+        <div class="clipart-copy">
+          <strong>Reports, Wages &amp; Visual Analytics</strong>
+          <span>Site-wise, carpenter-wise wages, attendance charts, Excel &amp; PDF exports.</span>
+        </div>
+      </div>
       <div class="kpi-grid" id="reportsKpiGrid"></div>
 
       <!-- Compact Excel & Print Toolbar -->
@@ -300,6 +387,20 @@
 
     <!-- TAB 3: DEDICATED PAYMENTS TAB -->
     <section id="tab-payments" class="tab-panel">
+      <div class="tab-clipart-banner no-print">
+        <div class="clipart-icon anim-float" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="52" height="52" fill="none">
+            <rect x="8" y="18" width="44" height="32" rx="9" fill="rgba(21,128,61,0.14)" stroke="#15803d" stroke-width="2.4"/>
+            <circle cx="44" cy="24" r="12" fill="#ff5a1f" class="anim-pulse-soft"/>
+            <text x="44" y="29" text-anchor="middle" fill="#fff" font-size="14" font-weight="800" font-family="sans-serif">₹</text>
+            <path d="M16 32h14M16 39h22" stroke="#1c1e22" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="clipart-copy">
+          <strong>Wages, Carpenter Advances &amp; Client Payments</strong>
+          <span>Track every rupee paid or received with C/o, site &amp; client summaries.</span>
+        </div>
+      </div>
       <div class="two-col-forms no-print">
         <div class="card">
           <h2>💵 Carpenter Wage Payment</h2>
@@ -373,10 +474,17 @@
       </div>
 
       <div class="card">
-        <h2>🏠 Client Advance Received</h2>
-        <p class="helper-text">Record advance payments received from clients and who received the payment.</p>
+        <h2>🏠 Client Advance &amp; Payment Received</h2>
+        <p class="helper-text">Record client advances or bill payments received, who received it, and C/o details.</p>
         <form id="clientAdvanceForm">
           <div class="form-grid">
+            <div class="form-group">
+              <label for="clientAdvType">Payment Type</label>
+              <select id="clientAdvType">
+                <option value="Advance Received">Advance Received</option>
+                <option value="Payment Received">Payment Received (Bill / Final)</option>
+              </select>
+            </div>
             <div class="form-group">
               <label for="clientAdvSite">Client / Site *</label>
               <select id="clientAdvSite" required>
@@ -408,7 +516,7 @@
               <input id="clientAdvNote" type="text" placeholder="e.g. Cash / Bank Transfer" />
             </div>
           </div>
-          <button class="btn btn-success" type="submit">+ Record Client Advance</button>
+          <button class="btn btn-success" type="submit">+ Record Client Payment</button>
         </form>
       </div>
 
@@ -430,6 +538,20 @@
 
     <!-- TAB 3: CARPENTERS & CLIENTS / SITES -->
     <section id="tab-manage" class="tab-panel">
+      <div class="tab-clipart-banner no-print">
+        <div class="clipart-icon anim-swing" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="52" height="52" fill="none">
+            <path d="M14 48L40 22l6 6-26 26H14v-6z" fill="#ff5a1f"/>
+            <path d="M36 26l6 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M12 24c0-8 7-14 16-14s16 6 16 14H12z" fill="rgba(28,30,34,0.14)" stroke="#1c1e22" stroke-width="2.2"/>
+            <path d="M28 10v6" stroke="#ff5a1f" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="clipart-copy">
+          <strong>Carpenters, Clients &amp; Work Sites Directory</strong>
+          <span>Manage daily carpenter rates, client contacts &amp; active project sites.</span>
+        </div>
+      </div>
       <div class="card">
         <h2>👷 Add Carpenter Details</h2>
         <form id="carpenterForm">
@@ -504,6 +626,21 @@
 
     <!-- TAB 4: CREATE INVOICE -->
     <section id="tab-invoice" class="tab-panel">
+      <div class="tab-clipart-banner no-print">
+        <div class="clipart-icon anim-float" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="52" height="52" fill="none">
+            <path d="M16 10h24l10 10v34H16V10z" fill="#fff" stroke="#1c1e22" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M40 10v10h10" stroke="#1c1e22" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M23 28h18M23 36h18M23 44h11" stroke="#62656d" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="46" cy="46" r="10" fill="#ff5a1f" class="anim-pulse-soft"/>
+            <path d="M42 46l3 3 5-5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="clipart-copy">
+          <strong>Pro Invoices, Quotations &amp; Sq.ft Billing</strong>
+          <span>Per-line Sq.ft rates, multi-cutouts, client history &amp; branded PDFs.</span>
+        </div>
+      </div>
       <div class="card no-print">
         <div class="card-header">
           <h2>🧾 Quick Client Invoice</h2>
@@ -666,6 +803,19 @@
 
     <!-- TAB 6: MATERIAL MANAGEMENT & STOCK LIST -->
     <section id="tab-materials" class="tab-panel">
+      <div class="tab-clipart-banner no-print">
+        <div class="clipart-icon anim-float" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="52" height="52" fill="none">
+            <rect x="10" y="34" width="44" height="14" rx="4" fill="#d97706" fill-opacity="0.22" stroke="#b45309" stroke-width="2.2"/>
+            <rect x="14" y="20" width="36" height="14" rx="4" fill="rgba(255,90,31,0.18)" stroke="#ff5a1f" stroke-width="2.2"/>
+            <rect x="20" y="10" width="24" height="10" rx="3" fill="rgba(28,30,34,0.14)" stroke="#1c1e22" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="clipart-copy">
+          <strong>Materials, Supplier Indents &amp; Live Stock</strong>
+          <span>Date-wise indents, delivered stock tracking, Excel &amp; WhatsApp PDFs.</span>
+        </div>
+      </div>
       <div class="card">
         <div class="card-header">
           <h2>🧱 Request Material / Add Stock (Tick &amp; Enter Qty)</h2>
@@ -835,6 +985,20 @@
 
     <!-- TAB 7: DESIGN SKETCHES & PLAN DRAWINGS -->
     <section id="tab-sketches" class="tab-panel">
+      <div class="tab-clipart-banner no-print">
+        <div class="clipart-icon anim-swing" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="52" height="52" fill="none">
+            <path d="M12 50L50 12v38H12z" fill="rgba(255,90,31,0.14)" stroke="#ff5a1f" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M26 42h14V28L26 42z" fill="#f3efe6" stroke="#1c1e22" stroke-width="2"/>
+            <circle cx="32" cy="18" r="4" fill="#1c1e22"/>
+            <path d="M32 22l-8 22M32 22l8 22" stroke="#1c1e22" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="clipart-copy">
+          <strong>Design Sketches &amp; Architectural Plans</strong>
+          <span>Store PDFs, CAD &amp; elevation drawings site-wise and open directly in browser.</span>
+        </div>
+      </div>
       <div class="card no-print">
         <div class="card-header">
           <h2>📐 Design Sketches &amp; Plan Drawings (Site, Client &amp; Work-Wise)</h2>
@@ -892,6 +1056,20 @@
 
     <!-- TAB 8: CLOUD SYNC -->
     <section id="tab-cloud" class="tab-panel">
+      <div class="tab-clipart-banner no-print">
+        <div class="clipart-icon anim-float" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="52" height="52" fill="none">
+            <path d="M20 46h26a10 10 0 0 0 2-19.8A14 14 0 0 0 21.5 22 11 11 0 0 0 20 46z" fill="rgba(255,90,31,0.14)" stroke="#ff5a1f" stroke-width="2.4"/>
+            <g class="anim-spin-slow" style="transform-origin: 33px 34px;">
+              <path d="M28 31a6 6 0 0 1 9-1M38 37a6 6 0 0 1-9 1" stroke="#1c1e22" stroke-width="2.2" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </div>
+        <div class="clipart-copy">
+          <strong>Real-Time Cloud Sync</strong>
+          <span>Sync attendance, invoices &amp; materials across phone and PC using your Room PIN.</span>
+        </div>
+      </div>
       <div class="card">
         <h2>☁ Real-Time Cloud Sync (Phone &amp; PC Anywhere)</h2>
         <p class="helper-text">
@@ -934,6 +1112,19 @@
 
     <!-- TAB 6: INSTALL & BACKUP -->
     <section id="tab-install" class="tab-panel">
+      <div class="tab-clipart-banner no-print">
+        <div class="clipart-icon anim-float" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="52" height="52" fill="none">
+            <rect x="20" y="10" width="24" height="44" rx="6" fill="rgba(28,30,34,0.08)" stroke="#1c1e22" stroke-width="2.4"/>
+            <path d="M32 22v14m0 0l-5-5m5 5l5-5" stroke="#ff5a1f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" class="anim-pulse-soft"/>
+            <circle cx="32" cy="46" r="2" fill="#1c1e22"/>
+          </svg>
+        </div>
+        <div class="clipart-copy">
+          <strong>Install App &amp; JSON Backup</strong>
+          <span>Install as an Android/Desktop app and export or restore full backups.</span>
+        </div>
+      </div>
       <div class="card">
         <h2>📲 Install as Free Native App (Android &amp; PC)</h2>
         <div class="install-grid">
@@ -1140,6 +1331,13 @@
           <label>Carpenter / Site</label>
           <input id="epPersonName" type="text" disabled />
         </div>
+        <div class="form-group" id="epTypeGroup" style="margin-bottom:10px;display:none;">
+          <label for="epPaymentType">Payment Type</label>
+          <select id="epPaymentType">
+            <option value="Advance Received">Advance Received</option>
+            <option value="Payment Received">Payment Received (Bill / Final)</option>
+          </select>
+        </div>
         <div class="form-group" style="margin-bottom:10px;">
           <label for="epDate">Date</label>
           <input id="epDate" type="date" required />
@@ -1320,6 +1518,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=40"></script>
+  <script src="./app.js?v=43"></script>
 </body>
 </html>
