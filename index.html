@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=61" />
+  <link rel="stylesheet" href="./styles.css?v=62" />
 </head>
 <body>
   <div class="app-shell">
@@ -181,6 +181,7 @@
             <p class="topbar-sub">Site-wise Attendance, Wages, Advances, Materials &amp; Pro Invoices</p>
           </div>
           <div class="topbar-actions">
+            <button id="topbarAgentBtn" class="btn btn-teal btn-sm" type="button" title="Ask Data Agent (Keyboard or Voice)">🤖 Ask Agent</button>
             <button class="btn btn-amber btn-sm" type="button" onclick="document.querySelector('[data-tab=attendance]').click()">📅 Attendance</button>
             <button class="btn btn-primary btn-sm" type="button" onclick="document.querySelector('[data-tab=invoice]').click()">🧾 New Invoice</button>
           </div>
@@ -1536,6 +1537,61 @@
     </div>
   </div>
 
-  <script src="./app.js?v=61"></script>
+  <!-- Floating Multilingual Data Agent -->
+  <button id="openAgentBtn" class="agent-fab no-print" type="button" title="Ask Data Agent (Keyboard or Voice)">
+    <span class="agent-fab-icon">🤖</span>
+    <span class="agent-fab-label">Ask Agent</span>
+  </button>
+
+  <section id="agentDrawer" class="agent-drawer no-print" aria-label="VM Data Agent" aria-hidden="true">
+    <div class="agent-header">
+      <div class="agent-title-wrap">
+        <span class="agent-avatar">🤖</span>
+        <div>
+          <h3 class="agent-title">VM Data Agent</h3>
+          <p class="agent-subtitle">Type or speak in any language</p>
+        </div>
+      </div>
+      <div class="agent-header-controls">
+        <select id="agentLangSelect" class="agent-lang-select" title="Voice Input Language" aria-label="Voice Input Language">
+          <option value="en-IN">English (IN)</option>
+          <option value="hi-IN">हिन्दी (Hindi)</option>
+          <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
+          <option value="mr-IN">मराठी (Marathi)</option>
+          <option value="ta-IN">தமிழ் (Tamil)</option>
+          <option value="te-IN">తెలుగు (Telugu)</option>
+          <option value="ml-IN">മലയാളം (Malayalam)</option>
+          <option value="en-US">English (US)</option>
+        </select>
+        <button id="closeAgentBtn" class="btn btn-secondary btn-sm" type="button" aria-label="Close Data Agent">✕</button>
+      </div>
+    </div>
+
+    <div id="agentChips" class="agent-chips">
+      <button type="button" class="agent-chip" data-agent-query="Today's Attendance">📅 Today's Attendance</button>
+      <button type="button" class="agent-chip" data-agent-query="All Carpenters Balance">👷 All Carpenters Balance</button>
+      <button type="button" class="agent-chip" data-agent-query="Site Summary">🏠 Site Summary</button>
+      <button type="button" class="agent-chip" data-agent-query="Pending Materials">🧱 Pending Materials</button>
+      <button type="button" class="agent-chip" data-agent-query="Saved Invoices">🧾 Saved Invoices</button>
+      <button type="button" class="agent-chip" data-agent-query="Client Advances">💵 Client Advances</button>
+    </div>
+
+    <div id="agentMessages" class="agent-messages" aria-live="polite">
+      <div class="agent-msg bot">
+        <div class="agent-bubble">
+          <strong>Namaste! 🙏</strong> Ask me anything from your app by typing or tapping <strong>🎤</strong> in English, Hindi/Hinglish, Kannada, Marathi, Tamil, or Telugu.<br />
+          <span class="agent-hint">Try: <em>"Raju balance"</em>, <em>"Villa 101"</em>, <em>"aaj ki haziri"</em>, <em>"pending materials"</em>, or <em>"invoices"</em>.</span>
+        </div>
+      </div>
+    </div>
+
+    <form id="agentForm" class="agent-input-bar">
+      <input id="agentInput" type="text" autocomplete="off" placeholder="Ask about carpenter, site, wages, invoice..." aria-label="Ask Data Agent" />
+      <button id="agentMicBtn" class="agent-mic-btn" type="button" title="Speak in selected language" aria-label="Voice Input">🎤</button>
+      <button id="agentSendBtn" class="btn btn-primary btn-sm" type="submit">Ask</button>
+    </form>
+  </section>
+
+  <script src="./app.js?v=62"></script>
 </body>
 </html>

@@ -6601,6 +6601,445 @@
     });
   }
 
+  // --- Multilingual Data Agent (Keyboard + Voice) ---
+  function parseAgentDateFromQuery(q) {
+    const lower = q.toLowerCase();
+    if (/(today|aaj|आज|ivattu|ಇವತ್ತು|inniku|இன்று|ee\s*roju|ఈరోజు)/i.test(lower)) {
+      return todayISO();
+    }
+    if (/(yesterday|kal|कल|ninne|ನಿన్నೆ|ninnu|నిన్న)/i.test(lower)) {
+      return shiftDaysISO(-1);
+    }
+    const dmy = q.match(/\b(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})\b/);
+    if (dmy) {
+      const dd = dmy[1].padStart(2, '0');
+      const mm = dmy[2].padStart(2, '0');
+      const yyyy = dmy[3].length === 2 ? `20${dmy[3]}` : dmy[3];
+      return `${yyyy}-${mm}-${dd}`;
+    }
+    const iso = q.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+    if (iso) return iso[0];
+    return '';
+  }
+
+  function runAppDataAgent(rawQuery) {
+    const query = String(rawQuery || '').trim();
+    const lower = query.toLowerCase();
+    const dateIso = parseAgentDateFromQuery(query);
+
+    const carpSums = getCarpenterSummaries();
+    const siteSums = getSiteSummaries();
+
+    // Direct entity matches
+    const matchedCarps = carpSums.filter((s) => {
+      const name = (s.carpenter.name || '').toLowerCase();
+      return name && (lower.includes(name) || name.split(/\s+/).some((w) => w.length >= 3 && lower.includes(w)));
+    });
+    const matchedSites = siteSums.filter((s) => {
+      const sName = (s.site.name || '').toLowerCase();
+      const cName = (s.site.clientName || '').toLowerCase();
+      return (
+        (sName && (lower.includes(sName) || sName.split(/\s+/).some((w) => w.length >= 3 && lower.includes(w)))) ||
+        (cName && (lower.includes(cName) || cName.split(/\s+/).some((w) => w.length >= 3 && lower.includes(w))))
+      );
+    });
+
+    const isAtt = /(attendance|haziri|hajari|haajari|present|absent|half|ot|overtime|हाजिरी|हजेरी|ಹಾಜರಿ|kelsa)/i.test(lower);
+    const isMat = /(material|materials|stock|indent|saman|samanu|pending|delivered|used|सामान|ಸಾಮಾನು)/i.test(lower);
+    const isInv = /(invoice|invoices|bill|billed|quotation|proforma|performa|बिल)/i.test(lower);
+    const isPay = /(payment|payments|advance|advances|paid|received|c\/o|udhar|paisa|paise|duddu|dabbulu|पैसे|उधार|bhugtan)/i.test(lower);
+    const isBal = /(balance|wages|salary|earned|baki|baaki|sampalam|बैलेंस|बाकी|ಬಾಕಿ)/i.test(lower);
+    const isSketch = /(sketch|sketches|drawing|drawings|plan|plans|naksha)/i.test(lower);
+    const isSiteWord = /(site|sites|client|clients|project|summary|villa)/i.test(lower);
+    const isCarpWord = /(carpenter|carpenters|worker|workers|karigar|staff|team|all)/i.test(lower);
+
+    let html = '';
+    let waText = '';
+
+    // 1. Specific Carpenter matched
+    if (matchedCarps.length > 0 && !isMat && !isInv) {
+      matchedCarps.slice(0, 3).forEach((cs) => {
+        const c = cs.carpenter;
+        const recentAtt = state.attendance
+          .filter((a) => a.carpenterId === c.id && (!dateIso || a.date === dateIso))
+          .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+          .slice(0, 5);
+        html += `
+          <div class="agent-card">
+            <div class="agent-card-title">👷 ${esc(c.name)} <span style="font-weight:500;font-size:0.76rem;opacity:0.8;">(${esc(c.role || 'Carpenter')} • ${money(c.dailyRate)}/day)</span></div>
+            <div class="agent-kv-grid">
+              <div class="agent-kv"><span>Work Days / OT</span><strong>${cs.workDays} days • ${money(cs.otTotal)}</strong></div>
+              <div class="agent-kv"><span>Total Earned</span><strong>${money(cs.totalEarned)}</strong></div>
+              <div class="agent-kv"><span>Paid + Advance</span><strong>${money(cs.totalPaid + cs.totalAdvance)}</strong></div>
+              <div class="agent-kv"><span>Net Balance</span><strong>${money(cs.netBalance)}</strong></div>
+            </div>
+            ${
+              recentAtt.length
+                ? `<ul class="agent-list">${recentAtt
+                    .map((a) => {
+                      const sName = findSite(a.siteId)?.name || '—';
+                      return `<li>${fmtDate(a.date)} • <strong>${esc(a.status)}</strong> @ ${esc(sName)} (${money(a.earned)})</li>`;
+                    })
+                    .join('')}</ul>`
+                : `<div class="agent-hint">No attendance entries${dateIso ? ` on ${fmtDate(dateIso)}` : ''}.</div>`
+            }
+            <div class="agent-card-actions">
+              <button type="button" class="btn btn-secondary btn-sm" data-open-carp="${esc(c.id)}">Open Full Details</button>
+              <button type="button" class="btn btn-teal btn-sm" data-wa-carp="${esc(c.id)}">💬 WhatsApp Status</button>
+            </div>
+          </div>`;
+        waText = buildCarpenterStatusWhatsAppText(c.id);
+      });
+      return { html, waText };
+    }
+
+    // 2. Specific Site matched
+    if (matchedSites.length > 0 && !isCarpWord) {
+      matchedSites.slice(0, 3).forEach((ss) => {
+        const s = ss.site;
+        const invStats = getSiteInvoiceStats(s);
+        const siteMats = (state.materialRequests || []).filter((m) => m.siteId === s.id);
+        const pendingMats = siteMats.filter((m) => (m.status || 'Requested') === 'Requested').length;
+        html += `
+          <div class="agent-card">
+            <div class="agent-card-title">🏠 ${esc(s.name)}${s.clientName ? ` — ${esc(s.clientName)}` : ''}</div>
+            <div class="agent-kv-grid">
+              <div class="agent-kv"><span>Client Advances</span><strong>${money(ss.advancesReceived)}</strong></div>
+              <div class="agent-kv"><span>Labor Cost</span><strong>${money(ss.laborCost)}</strong></div>
+              <div class="agent-kv"><span>Total Billed</span><strong>${money(invStats.totalBilled)}</strong></div>
+              <div class="agent-kv"><span>Bill Balance</span><strong>${money(invStats.billBalance)}</strong></div>
+            </div>
+            <div class="agent-hint">Materials: ${siteMats.length} entries (${pendingMats} pending).</div>
+            <div class="agent-card-actions">
+              <button type="button" class="btn btn-secondary btn-sm" data-open-site="${esc(s.id)}">Open Site Details</button>
+              <button type="button" class="btn btn-amber btn-sm" data-open-site-materials="${esc(s.id)}">🧱 Site Materials</button>
+            </div>
+          </div>`;
+        waText = `Site Summary: ${s.name}\nClient Advances: ${money(ss.advancesReceived)}\nLabor Cost: ${money(ss.laborCost)}\nTotal Billed: ${money(invStats.totalBilled)}\nBill Balance: ${money(invStats.billBalance)}`;
+      });
+      return { html, waText };
+    }
+
+    // 3. Date or Attendance query
+    if (dateIso || (isAtt && !isBal && !isMat && !isInv)) {
+      const targetDate = dateIso || todayISO();
+      const rows = state.attendance.filter((a) => a.date === targetDate);
+      const present = rows.filter((a) => a.status === 'P').length;
+      const half = rows.filter((a) => a.status === 'H').length;
+      const absent = rows.filter((a) => a.status === 'A').length;
+      const totalEarned = rows.reduce((sum, a) => sum + num(a.earned), 0);
+      html = `
+        <div class="agent-card">
+          <div class="agent-card-title">📅 Attendance — ${fmtDate(targetDate)} (${dayLabel(targetDate)})</div>
+          <div class="agent-kv-grid">
+            <div class="agent-kv"><span>Present / Half / Absent</span><strong>${present} P / ${half} H / ${absent} A</strong></div>
+            <div class="agent-kv"><span>Total Wages</span><strong>${money(totalEarned)}</strong></div>
+          </div>
+          ${
+            rows.length
+              ? `<ul class="agent-list">${rows
+                  .slice(0, 12)
+                  .map((a) => {
+                    const cName = findCarpenter(a.carpenterId)?.name || 'Unknown';
+                    const sName = findSite(a.siteId)?.name || '—';
+                    return `<li><button type="button" class="name-link" data-open-carp="${esc(a.carpenterId)}">${esc(cName)}</button>: <strong>${esc(a.status)}</strong> @ ${esc(sName)} (${money(a.earned)})</li>`;
+                  })
+                  .join('')}</ul>`
+              : `<div class="agent-hint">No attendance saved for ${fmtDate(targetDate)}.</div>`
+          }
+          <div class="agent-card-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-open-date="${esc(targetDate)}">Open Date Sheet</button>
+            <button type="button" class="btn btn-teal btn-sm" data-wa-date="${esc(targetDate)}">💬 WhatsApp Report</button>
+          </div>
+        </div>`;
+      waText = buildAttendanceReportWhatsAppText(targetDate);
+      return { html, waText };
+    }
+
+    // 4. Materials / Stock query
+    if (isMat) {
+      const wantPending = /(pending|requested|request|need|required)/i.test(lower);
+      const wantDelivered = /(delivered|stock|in stock)/i.test(lower);
+      const wantUsed = /(used|consumed)/i.test(lower);
+      const allMats = (state.materialRequests || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const filtered = allMats.filter((m) => {
+        const st = m.status || 'Requested';
+        if (wantPending) return st === 'Requested';
+        if (wantDelivered) return st === 'Delivered';
+        if (wantUsed) return st === 'Used';
+        return true;
+      });
+      const label = wantPending ? 'Pending Material Requests' : wantDelivered ? 'Delivered / In-Stock Materials' : wantUsed ? 'Used Materials' : 'All Material Requests';
+      html = `
+        <div class="agent-card">
+          <div class="agent-card-title">🧱 ${label} (${filtered.length})</div>
+          ${
+            filtered.length
+              ? `<ul class="agent-list">${filtered
+                  .slice(0, 12)
+                  .map((m) => {
+                    const sName = findSite(m.siteId)?.name || 'Site';
+                    return `<li><strong>${esc(m.name)}</strong>${m.spec ? ` (${esc(m.spec)})` : ''} — ${num(m.qty)} ${esc(m.unit || 'Nos')} • <em>${esc(m.status || 'Requested')}</em> @ ${esc(sName)} (${fmtDate(m.date)})</li>`;
+                  })
+                  .join('')}</ul>`
+              : `<div class="agent-hint">No matching material entries found.</div>`
+          }
+        </div>`;
+      waText = filtered
+        .slice(0, 15)
+        .map((m, i) => `${i + 1}. ${m.name}${m.spec ? ' (' + m.spec + ')' : ''} - ${num(m.qty)} ${m.unit || 'Nos'} [${m.status || 'Requested'}] (${findSite(m.siteId)?.name || 'Site'})`)
+        .join('\n');
+      return { html, waText };
+    }
+
+    // 5. Invoices / Quotations query
+    if (isInv) {
+      const invs = (state.invoices || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const totalBilled = invs
+        .filter((i) => (i.docType || 'INVOICE') === 'INVOICE')
+        .reduce((sum, i) => sum + num(i.subtotal), 0);
+      html = `
+        <div class="agent-card">
+          <div class="agent-card-title">🧾 Saved Invoices &amp; Quotations (${invs.length})</div>
+          <div class="agent-kv-grid">
+            <div class="agent-kv"><span>Total Final Invoices</span><strong>${money(totalBilled)}</strong></div>
+            <div class="agent-kv"><span>Records</span><strong>${invs.length} docs</strong></div>
+          </div>
+          ${
+            invs.length
+              ? `<ul class="agent-list">${invs
+                  .slice(0, 10)
+                  .map((i) => `<li><strong>${esc(i.invNumber || 'INV')}</strong> (${esc(i.docType || 'INVOICE')}) • ${esc(i.clientName || 'Client')} • ${fmtDate(i.date)} • Total: <strong>${money(i.subtotal)}</strong> • Due: <strong>${money(i.balanceDue)}</strong></li>`)
+                  .join('')}</ul>`
+              : `<div class="agent-hint">No saved invoices yet.</div>`
+          }
+        </div>`;
+      waText = invs
+        .slice(0, 10)
+        .map((i) => `${i.invNumber} | ${i.clientName || 'Client'} | ${fmtDate(i.date)} | Total ${money(i.subtotal)} | Due ${money(i.balanceDue)}`)
+        .join('\n');
+      return { html, waText };
+    }
+
+    // 6. Payments / Client Advances query
+    if (isPay) {
+      const totalClientAdv = (state.clientAdvances || []).reduce((s, a) => s + num(a.amount), 0);
+      const totalWagesPaid = (state.wagePayments || []).reduce((s, p) => s + num(p.amount), 0);
+      const totalCarpAdv = (state.carpenterAdvances || []).reduce((s, a) => s + num(a.amount), 0);
+      const recentClient = (state.clientAdvances || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 8);
+      html = `
+        <div class="agent-card">
+          <div class="agent-card-title">💵 Payments &amp; Advances Overview</div>
+          <div class="agent-kv-grid">
+            <div class="agent-kv"><span>Client Advances</span><strong>${money(totalClientAdv)}</strong></div>
+            <div class="agent-kv"><span>Wages Paid</span><strong>${money(totalWagesPaid)}</strong></div>
+            <div class="agent-kv"><span>Carpenter Advances</span><strong>${money(totalCarpAdv)}</strong></div>
+            <div class="agent-kv"><span>Client Entries</span><strong>${(state.clientAdvances || []).length}</strong></div>
+          </div>
+          ${
+            recentClient.length
+              ? `<ul class="agent-list">${recentClient
+                  .map((ca) => {
+                    const sName = findSite(ca.siteId)?.name || 'Site';
+                    const meta = [ca.receivedFrom ? `From: ${ca.receivedFrom}` : '', ca.careOf ? `C/o: ${ca.careOf}` : ''].filter(Boolean).join(' • ');
+                    return `<li>${fmtDate(ca.date)} • <strong>${esc(sName)}</strong>: <strong>${money(ca.amount)}</strong>${meta ? ` (${esc(meta)})` : ''}</li>`;
+                  })
+                  .join('')}</ul>`
+              : `<div class="agent-hint">No client advance entries recorded.</div>`
+          }
+        </div>`;
+      waText = `Payments Summary\nClient Advances: ${money(totalClientAdv)}\nWages Paid: ${money(totalWagesPaid)}\nCarpenter Advances: ${money(totalCarpAdv)}`;
+      return { html, waText };
+    }
+
+    // 7. Sketches / Plans
+    if (isSketch) {
+      const sks = (state.designSketches || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      html = `
+        <div class="agent-card">
+          <div class="agent-card-title">📐 Design Sketches &amp; Plans (${sks.length})</div>
+          ${
+            sks.length
+              ? `<ul class="agent-list">${sks
+                  .slice(0, 10)
+                  .map((sk) => `<li><strong>${esc(sk.workTitle || sk.fileName || 'Plan')}</strong> • ${esc(sk.clientName || findSite(sk.siteId)?.name || 'Site')} (${fmtDate(sk.date)})</li>`)
+                  .join('')}</ul>`
+              : `<div class="agent-hint">No design sketches uploaded yet.</div>`
+          }
+        </div>`;
+      return { html, waText: '' };
+    }
+
+    // 8. Site Summary
+    if (isSiteWord) {
+      html = `
+        <div class="agent-card">
+          <div class="agent-card-title">🏠 All Sites Summary (${siteSums.length})</div>
+          ${
+            siteSums.length
+              ? `<ul class="agent-list">${siteSums
+                  .map((ss) => {
+                    const invStats = getSiteInvoiceStats(ss.site);
+                    return `<li><button type="button" class="name-link" data-open-site="${esc(ss.site.id)}">${esc(ss.site.name)}</button> — Adv: <strong>${money(ss.advancesReceived)}</strong> • Labor: <strong>${money(ss.laborCost)}</strong> • Billed: <strong>${money(invStats.totalBilled)}</strong> • Due: <strong>${money(invStats.billBalance)}</strong></li>`;
+                  })
+                  .join('')}</ul>`
+              : `<div class="agent-hint">No sites added yet.</div>`
+          }
+        </div>`;
+      waText = siteSums.map((ss) => `${ss.site.name}: Adv ${money(ss.advancesReceived)}, Labor ${money(ss.laborCost)}`).join('\n');
+      return { html, waText };
+    }
+
+    // 9. Carpenter Balances / List
+    if (isBal || isCarpWord) {
+      const totalNet = carpSums.reduce((s, cs) => s + cs.netBalance, 0);
+      html = `
+        <div class="agent-card">
+          <div class="agent-card-title">👷 Carpenters Balance Summary (${carpSums.length}) • Total Net: ${money(totalNet)}</div>
+          ${
+            carpSums.length
+              ? `<ul class="agent-list">${carpSums
+                  .map((cs) => `<li><button type="button" class="name-link" data-open-carp="${esc(cs.carpenter.id)}">${esc(cs.carpenter.name)}</button> — Earned: ${money(cs.totalEarned)} • Net Bal: <strong>${money(cs.netBalance)}</strong></li>`)
+                  .join('')}</ul>`
+              : `<div class="agent-hint">No carpenters added yet.</div>`
+          }
+        </div>`;
+      waText = carpSums.map((cs) => `${cs.carpenter.name}: Net Balance ${money(cs.netBalance)}`).join('\n');
+      return { html, waText };
+    }
+
+    // 10. Help / Fallback
+    return {
+      html: `
+        <div class="agent-card">
+          <div class="agent-card-title">🤖 I searched for "${esc(query)}"</div>
+          <div class="agent-hint">
+            Try asking by name, site, date, or keyword in any language:<br />
+            • <strong>Carpenter:</strong> <em>"Raju balance"</em>, <em>"Suresh"</em>, <em>"all carpenters"</em><br />
+            • <strong>Site:</strong> <em>"Villa 101"</em>, <em>"site summary"</em><br />
+            • <strong>Attendance:</strong> <em>"today attendance"</em>, <em>"aaj ki haziri"</em>, <em>"21/12/2026"</em><br />
+            • <strong>Materials / Invoices / Payments:</strong> <em>"pending materials"</em>, <em>"saved invoices"</em>, <em>"client advances"</em>
+          </div>
+        </div>`,
+      waText: ''
+    };
+  }
+
+  function initDataAgent() {
+    const drawer = $('agentDrawer');
+    const openBtn = $('openAgentBtn');
+    const topOpenBtn = $('topbarAgentBtn');
+    const closeBtn = $('closeAgentBtn');
+    const form = $('agentForm');
+    const input = $('agentInput');
+    const micBtn = $('agentMicBtn');
+    const langSel = $('agentLangSelect');
+    const messages = $('agentMessages');
+    const chips = $('agentChips');
+    if (!drawer || !form || !input || !messages) return;
+
+    function toggleAgent(forceOpen) {
+      const next = typeof forceOpen === 'boolean' ? forceOpen : !drawer.classList.contains('open');
+      drawer.classList.toggle('open', next);
+      drawer.setAttribute('aria-hidden', next ? 'false' : 'true');
+      if (next) setTimeout(() => input.focus(), 60);
+    }
+
+    if (openBtn) openBtn.addEventListener('click', () => toggleAgent());
+    if (topOpenBtn) topOpenBtn.addEventListener('click', () => toggleAgent(true));
+    if (closeBtn) closeBtn.addEventListener('click', () => toggleAgent(false));
+
+    function appendMessage(role, innerHtml, waText) {
+      const wrap = document.createElement('div');
+      wrap.className = `agent-msg ${role}`;
+      const bubble = document.createElement('div');
+      bubble.className = 'agent-bubble';
+      bubble.innerHTML = innerHtml;
+      if (role === 'bot' && waText) {
+        const bar = document.createElement('div');
+        bar.className = 'agent-card-actions';
+        const waBtn = document.createElement('button');
+        waBtn.type = 'button';
+        waBtn.className = 'btn btn-teal btn-sm';
+        waBtn.textContent = '💬 Send on WhatsApp';
+        waBtn.addEventListener('click', () => openWhatsApp(waText));
+        bar.appendChild(waBtn);
+        bubble.appendChild(bar);
+      }
+      wrap.appendChild(bubble);
+      messages.appendChild(wrap);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function submitAgentQuery(text) {
+      const q = String(text || '').trim();
+      if (!q) return;
+      appendMessage('user', esc(q));
+      const res = runAppDataAgent(q);
+      appendMessage('bot', res.html, res.waText);
+      input.value = '';
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitAgentQuery(input.value);
+    });
+
+    if (chips) {
+      chips.addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-agent-query]');
+        if (!chip) return;
+        submitAgentQuery(chip.dataset.agentQuery);
+      });
+    }
+
+    // Voice recognition in any selected language
+    let activeRec = null;
+    if (micBtn) {
+      micBtn.addEventListener('click', () => {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          showToast('Voice input is not supported in this browser. Please type your query.');
+          return;
+        }
+        if (activeRec) {
+          try { activeRec.stop(); } catch (_) {}
+          return;
+        }
+        const rec = new SpeechRec();
+        activeRec = rec;
+        rec.lang = langSel ? langSel.value : 'en-IN';
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+        micBtn.classList.add('listening');
+        micBtn.title = 'Listening... Click to stop';
+
+        rec.onresult = (ev) => {
+          const spoken = ev.results?.[0]?.[0]?.transcript || '';
+          if (spoken) {
+            input.value = spoken;
+            submitAgentQuery(spoken);
+          }
+        };
+        rec.onerror = (ev) => {
+          showToast(`Voice error: ${ev.error || 'Could not hear audio'}`);
+        };
+        rec.onend = () => {
+          activeRec = null;
+          micBtn.classList.remove('listening');
+          micBtn.title = 'Speak in selected language';
+        };
+        try {
+          rec.start();
+        } catch (err) {
+          activeRec = null;
+          micBtn.classList.remove('listening');
+          showToast('Could not start microphone.');
+        }
+      });
+    }
+  }
+
   function init() {
     try {
       if (localStorage.getItem('carpenter_night_mode') === '1') {
@@ -6612,6 +7051,7 @@
       }
     } catch (_) {}
     enableSpellcheckAndCapitalization();
+    initDataAgent();
     $('attDate').value = todayISO();
     $('clientAdvDate').value = todayISO();
     $('payDate').value = todayISO();
