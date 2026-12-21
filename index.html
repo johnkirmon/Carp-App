@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#1c1e22" />
+  <meta name="theme-color" content="#141813" />
   <title>Carpenter Attendance & Accounts</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./images/vm-logo.png" type="image/png" />
@@ -11,19 +11,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=43" />
+  <link rel="stylesheet" href="./styles.css?v=61" />
 </head>
 <body>
   <div class="app-shell">
     <aside class="app-sidebar no-print" aria-label="Primary Sidebar">
       <div class="sidebar-brand">
-        <div class="brand-logo">
+        <div class="brand-logo volt-logo-glow">
           <img src="./images/vm-logo.png" alt="VM Carpentry &amp; Interiors" class="brand-logo-img" />
         </div>
         <div class="sidebar-brand-text">
-          <span class="brand-kicker">VM CARPENTRY</span>
-          <h1>&amp; Interiors</h1>
+          <h1>VM Carpentry</h1>
+          <span class="brand-kicker">Vinod Monteiro Studio</span>
         </div>
+        <button id="sidebarCollapseBtn" class="sidebar-collapse-btn" type="button" title="Collapse / Expand Sidebar" aria-label="Toggle Sidebar">‹</button>
+      </div>
+
+      <div class="sidebar-search-wrap">
+        <span class="sb-search-ico" aria-hidden="true">🔍</span>
+        <input id="sidebarSearchInput" type="search" placeholder="Search tabs..." aria-label="Search navigation tabs" />
+        <kbd class="sb-kbd">/</kbd>
       </div>
 
       <nav class="tab-nav" aria-label="Main Navigation">
@@ -34,7 +41,7 @@
               <span class="nav-chevron" aria-hidden="true">▾</span>
             </button>
             <div class="nav-group-items">
-              <button class="tab-btn active" data-tab="attendance" type="button">
+              <button class="tab-btn active" data-tab="attendance" data-tooltip="1. Attendance" type="button">
                 <span class="tab-ico sb-ico-badge" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
                     <rect x="3" y="5" width="18" height="16" rx="4" stroke="currentColor" stroke-width="1.9"/>
@@ -44,7 +51,7 @@
                 </span>
                 <span class="tab-lbl">1. Attendance</span>
               </button>
-              <button class="tab-btn" data-tab="reports" type="button">
+              <button class="tab-btn" data-tab="reports" data-tooltip="2. Reports" type="button">
                 <span class="tab-ico sb-ico-badge" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
                     <rect x="4" y="13" width="4" height="7" rx="1.2" fill="#ff7a47" class="sb-anim-bar-1"/>
@@ -54,7 +61,7 @@
                 </span>
                 <span class="tab-lbl">2. Reports</span>
               </button>
-              <button class="tab-btn" data-tab="payments" type="button">
+              <button class="tab-btn" data-tab="payments" data-tooltip="3. Payments" type="button">
                 <span class="tab-ico sb-ico-badge" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
                     <circle cx="12" cy="12" r="8.5" stroke="#ff7a47" stroke-width="1.9" class="sb-anim-coin"/>
@@ -72,7 +79,7 @@
               <span class="nav-chevron" aria-hidden="true">▾</span>
             </button>
             <div class="nav-group-items">
-              <button class="tab-btn" data-tab="manage" type="button">
+              <button class="tab-btn" data-tab="manage" data-tooltip="4. Carpenters & Sites" type="button">
                 <span class="tab-ico sb-ico-badge" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
                     <g class="sb-anim-tilt">
@@ -84,7 +91,7 @@
                 </span>
                 <span class="tab-lbl">4. Carpenters &amp; Sites</span>
               </button>
-              <button class="tab-btn" data-tab="invoice" type="button">
+              <button class="tab-btn" data-tab="invoice" data-tooltip="5. Invoice" type="button">
                 <span class="tab-ico sb-ico-badge" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
                     <path d="M6 3h9l4 4v14H6V3z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
@@ -95,7 +102,7 @@
                 </span>
                 <span class="tab-lbl">5. Invoice</span>
               </button>
-              <button class="tab-btn" data-tab="materials" type="button">
+              <button class="tab-btn" data-tab="materials" data-tooltip="6. Materials" type="button">
                 <span class="tab-ico sb-ico-badge" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
                     <rect x="4" y="14" width="16" height="5" rx="1.4" stroke="currentColor" stroke-width="1.8"/>
@@ -105,7 +112,7 @@
                 </span>
                 <span class="tab-lbl">6. Materials</span>
               </button>
-              <button class="tab-btn" data-tab="sketches" type="button">
+              <button class="tab-btn" data-tab="sketches" data-tooltip="7. Sketches & Plans" type="button">
                 <span class="tab-ico sb-ico-badge" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
                     <path d="M4 20L20 4v16H4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
@@ -126,7 +133,7 @@
               <span class="nav-chevron" aria-hidden="true">▾</span>
             </button>
             <div class="nav-group-items">
-              <button class="tab-btn" data-tab="cloud" type="button">
+              <button class="tab-btn" data-tab="cloud" data-tooltip="Cloud Sync" type="button">
                 <span class="tab-ico sb-ico-badge" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
                     <path d="M7 18h10a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.4 8.5 4.5 4.5 0 0 0 7 18z" stroke="currentColor" stroke-width="1.8"/>
@@ -137,7 +144,7 @@
                 </span>
                 <span class="tab-lbl">Cloud Sync</span>
               </button>
-              <button class="tab-btn" data-tab="install" type="button">
+              <button class="tab-btn" data-tab="install" data-tooltip="Install & Backup" type="button">
                 <span class="tab-ico sb-ico-badge" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="17" height="17" fill="none">
                     <rect x="6.5" y="3" width="11" height="18" rx="2.5" stroke="currentColor" stroke-width="1.8"/>
@@ -152,6 +159,13 @@
       </nav>
 
       <div class="sidebar-footer">
+        <button id="nightModeToggle" class="night-mode-row" type="button" aria-pressed="false" title="Toggle Night Mode">
+          <span class="night-mode-left">
+            <span class="night-ico" aria-hidden="true">☀</span>
+            <span class="night-lbl">Night mode</span>
+          </span>
+          <span class="night-switch" aria-hidden="true"><span class="night-knob"></span></span>
+        </button>
         <button id="headerSyncPill" class="sync-pill" type="button" title="Open Cloud Sync">
           <span id="headerSyncDot">●</span>
           <span id="headerSyncText">Local Mode</span>
@@ -238,6 +252,7 @@
         <div id="attendanceEntryList"></div>
         <div class="btn-row">
           <button id="saveAttendanceBtn" class="btn btn-success" type="button">🔒 Save &amp; Lock Attendance</button>
+          <button id="attWhatsappBtn" class="btn btn-primary" type="button">💬 WhatsApp Attendance</button>
         </div>
       </div>
 
@@ -246,6 +261,7 @@
           <h2>📅 Weekly Attendance &amp; Wage Summary (Mon – Sun)</h2>
           <div class="btn-row no-print" style="margin-top:0;">
             <button id="expWeeklyExcelBtn" class="btn btn-success btn-sm" type="button">📊 Excel</button>
+            <button id="waWeeklyBtn" class="btn btn-primary btn-sm" type="button">💬 WhatsApp</button>
             <button id="printSummaryBtn" class="btn btn-secondary btn-sm" type="button">🖨 Print / PDF</button>
           </div>
         </div>
@@ -470,6 +486,7 @@
             </div>
             <button class="btn btn-primary" type="submit">+ Record Advance</button>
           </form>
+          <div id="carpAdvListWrap" style="margin-top:14px;"></div>
         </div>
       </div>
 
@@ -518,6 +535,7 @@
           </div>
           <button class="btn btn-success" type="submit">+ Record Client Payment</button>
         </form>
+        <div id="clientAdvListWrap" style="margin-top:14px;"></div>
       </div>
 
       <div class="card no-print">
@@ -1344,7 +1362,7 @@
         </div>
         <div class="form-group" style="margin-bottom:10px;">
           <label for="epAmount">Amount (₹) *</label>
-          <input id="epAmount" type="number" min="1" step="1" required />
+          <input id="epAmount" type="number" min="0" step="any" required />
         </div>
         <div class="form-group" style="margin-bottom:10px;">
           <label for="epReceivedBy">Received / Paid By</label>
@@ -1518,6 +1536,6 @@
     </div>
   </div>
 
-  <script src="./app.js?v=43"></script>
+  <script src="./app.js?v=61"></script>
 </body>
 </html>

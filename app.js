@@ -539,7 +539,7 @@
           </div>
           <div class="form-group">
             <select class="att-row-ot-mode" ${!isTicked || locked ? 'disabled' : ''}>
-              <option value="none" ${d.otMode === 'none' ? 'selected' : ''}>No OT (₹0)</option>
+              <option value="none" ${d.otMode === 'none' ? 'selected' : ''}>No OT (₹0.00)</option>
               <option value="half" ${d.otMode === 'half' ? 'selected' : ''}>Half OT (+${money(c.dailyRate * 0.5)})</option>
               <option value="full" ${d.otMode === 'full' ? 'selected' : ''}>Full OT (+${money(c.dailyRate)})</option>
             </select>
@@ -656,7 +656,10 @@
           <td>${statusSummary}</td>
           <td><strong>${money(dayTotal)}</strong></td>
           <td>
-            <button class="btn btn-secondary btn-sm" data-open-date="${esc(date)}" type="button">Full Details / Edit</button>
+            <div class="btn-row" style="gap:6px;">
+              <button class="btn btn-secondary btn-sm" data-open-date="${esc(date)}" type="button">Full Details / Edit</button>
+              <button class="btn btn-success btn-sm" data-wa-date="${esc(date)}" type="button">💬 WhatsApp</button>
+            </div>
           </td>
         </tr>`;
       })
@@ -765,6 +768,7 @@
                 <th>Paid</th>
                 <th>Advance</th>
                 <th>Net Balance</th>
+                <th>WhatsApp</th>
               </tr>
             </thead>
             <tbody>
@@ -779,6 +783,7 @@
                   <td>${money(r.totalPaid)}</td>
                   <td>${money(r.totalAdvance)}</td>
                   <td class="${r.netBalance >= 0 ? 'text-pos' : 'text-neg'}">${money(r.netBalance)}</td>
+                  <td><button class="btn btn-success btn-sm" data-wa-carp="${esc(r.carpenter.id)}" type="button">💬 Status</button></td>
                 </tr>`
                 )
                 .join('')}
@@ -884,8 +889,11 @@
                     <td>${esc(tx.careOf || '—')}</td>
                     <td>${esc(tx.note || '—')}</td>
                     <td>
-                      <button class="btn btn-secondary btn-sm" data-edit-tx="${esc(tx.kind)}|${esc(tx.id)}" type="button">Edit</button>
-                      <button class="btn btn-danger btn-sm" ${delAttr} type="button">Delete</button>
+                      <div class="btn-row" style="gap:6px;">
+                        <button class="btn btn-success btn-sm" data-wa-tx="${esc(tx.kind)}|${esc(tx.id)}" type="button">💬 Receipt</button>
+                        <button class="btn btn-secondary btn-sm" data-edit-tx="${esc(tx.kind)}|${esc(tx.id)}" type="button">✏️ Edit</button>
+                        <button class="btn btn-danger btn-sm" ${delAttr} type="button">Delete</button>
+                      </div>
                     </td>
                   </tr>`;
                 })
@@ -895,8 +903,90 @@
         </div>`;
     }
 
+    renderInlineAdvanceLists();
     renderClientAdvanceSummary();
     renderWeeklySummary();
+  }
+
+  function renderInlineAdvanceLists() {
+    const carpWrap = $('carpAdvListWrap');
+    if (carpWrap) {
+      const advs = [...(state.carpenterAdvances || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      if (advs.length === 0) {
+        carpWrap.innerHTML = '<div class="helper-text" style="margin:0;">No carpenter advances recorded yet.</div>';
+      } else {
+        carpWrap.innerHTML = `
+          <div style="font-weight:600;font-size:0.88rem;margin-bottom:6px;">Recorded Advances Given (${advs.length})</div>
+          <div class="table-wrap" style="max-height:240px;overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Carpenter</th>
+                  <th>Amount</th>
+                  <th>Note</th>
+                  <th>Edit</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${advs
+                  .map((a) => {
+                    const cName = findCarpenter(a.carpenterId)?.name || 'Deleted Carpenter';
+                    return `<tr>
+                      <td>${esc(fmtDate(a.date))}</td>
+                      <td><button type="button" class="name-link" data-open-carp="${esc(a.carpenterId)}">${esc(cName)}</button></td>
+                      <td><strong>${money(a.amount)}</strong></td>
+                      <td>${esc(a.note || '—')}</td>
+                      <td><button class="btn btn-secondary btn-sm" data-edit-tx="Carp. Advance|${esc(a.id)}" type="button">✏️ Edit</button></td>
+                    </tr>`;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>`;
+      }
+    }
+
+    const clientWrap = $('clientAdvListWrap');
+    if (clientWrap) {
+      const cAdvs = [...(state.clientAdvances || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      if (cAdvs.length === 0) {
+        clientWrap.innerHTML = '<div class="helper-text" style="margin:0;">No client payments or advances recorded yet.</div>';
+      } else {
+        clientWrap.innerHTML = `
+          <div style="font-weight:600;font-size:0.88rem;margin-bottom:6px;">Recorded Client Advances &amp; Payments Received (${cAdvs.length})</div>
+          <div class="table-wrap" style="max-height:260px;overflow-y:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Client / Site</th>
+                  <th>Type</th>
+                  <th>Amount</th>
+                  <th>Received By</th>
+                  <th>Edit</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${cAdvs
+                  .map((ca) => {
+                    const sName = findSite(ca.siteId)?.name || 'Deleted Site';
+                    const pType = ca.paymentType || 'Advance Received';
+                    return `<tr>
+                      <td>${esc(fmtDate(ca.date))}</td>
+                      <td><button type="button" class="name-link" data-open-site="${esc(ca.siteId)}">${esc(sName)}</button></td>
+                      <td><span class="badge badge-p">${esc(pType)}</span></td>
+                      <td><strong>${money(ca.amount)}</strong></td>
+                      <td>${esc(ca.receivedBy || '—')}</td>
+                      <td><button class="btn btn-secondary btn-sm" data-edit-tx="Client Advance|${esc(ca.id)}" type="button">✏️ Edit</button></td>
+                    </tr>`;
+                  })
+                  .join('')}
+              </tbody>
+            </table>
+          </div>`;
+      }
+    }
   }
 
   function renderClientAdvanceSummary() {
@@ -2376,6 +2466,45 @@
 
   // --- Event Listeners ---
   function bindEvents() {
+    // Glass Sidebar Collapse, Live Search & Night Mode
+    const appShell = document.querySelector('.app-shell');
+    if ($('sidebarCollapseBtn') && appShell) {
+      $('sidebarCollapseBtn').addEventListener('click', () => {
+        const collapsed = appShell.classList.toggle('sidebar-collapsed');
+        try { localStorage.setItem('carpenter_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_) {}
+      });
+    }
+    if ($('sidebarSearchInput')) {
+      $('sidebarSearchInput').addEventListener('input', () => {
+        const q = $('sidebarSearchInput').value.trim().toLowerCase();
+        document.querySelectorAll('.nav-accordion-group').forEach((grp) => {
+          let anyMatch = false;
+          grp.querySelectorAll('.tab-btn').forEach((btn) => {
+            const txt = (btn.textContent || '').toLowerCase();
+            const show = !q || txt.includes(q);
+            btn.style.display = show ? '' : 'none';
+            if (show) anyMatch = true;
+          });
+          grp.style.display = anyMatch ? '' : 'none';
+          if (q && anyMatch) grp.classList.add('open');
+        });
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+          e.preventDefault();
+          if (appShell) appShell.classList.remove('sidebar-collapsed');
+          $('sidebarSearchInput').focus();
+        }
+      });
+    }
+    if ($('nightModeToggle')) {
+      $('nightModeToggle').addEventListener('click', () => {
+        const isNight = document.body.classList.toggle('night-mode');
+        $('nightModeToggle').setAttribute('aria-pressed', isNight ? 'true' : 'false');
+        try { localStorage.setItem('carpenter_night_mode', isNight ? '1' : '0'); } catch (_) {}
+      });
+    }
+
     // Sidebar Accordion & Tabs
     document.querySelectorAll('.nav-group-toggle').forEach((toggle) => {
       toggle.addEventListener('click', () => {
@@ -2636,6 +2765,18 @@
       showToast('Attendance saved & locked for ' + fmtDate(date));
     });
 
+    if ($('attWhatsappBtn')) {
+      $('attWhatsappBtn').addEventListener('click', () => {
+        const d = $('attDate') ? $('attDate').value || todayISO() : todayISO();
+        openWhatsApp(buildAttendanceReportWhatsAppText(d));
+      });
+    }
+    if ($('waWeeklyBtn')) {
+      $('waWeeklyBtn').addEventListener('click', () => {
+        openWhatsApp(buildWeeklySummaryWhatsAppText());
+      });
+    }
+
     // Attendance filter
     $('attFilterSearch').addEventListener('input', renderAttendanceHistory);
 
@@ -2847,12 +2988,6 @@
         saveData();
         renderAll();
         showToast('Client advance deleted.');
-        return;
-      }
-      const editTxBtn = e.target.closest('[data-edit-tx]');
-      if (editTxBtn) {
-        const [kind, id] = editTxBtn.dataset.editTx.split('|');
-        openEditPaymentModal(kind, id);
       }
     });
 
@@ -2889,6 +3024,14 @@
         $('editPaymentModal').classList.remove('open');
         saveData();
         renderAll();
+        const pdModal = $('personDetailsModal');
+        if (pdModal && pdModal.classList.contains('open')) {
+          if (pdModal.dataset.viewType === 'carp' && pdModal.dataset.viewId) {
+            openCarpenterDetailsModal(pdModal.dataset.viewId);
+          } else if (pdModal.dataset.viewType === 'site' && pdModal.dataset.viewId) {
+            openSiteDetailsModal(pdModal.dataset.viewId);
+          }
+        }
         showToast('Payment updated.');
       });
     }
@@ -2908,6 +3051,31 @@
       const siteBtn = e.target.closest('[data-open-site]');
       if (siteBtn) {
         openSiteDetailsModal(siteBtn.dataset.openSite);
+        return;
+      }
+      const editTxBtn = e.target.closest('[data-edit-tx]');
+      if (editTxBtn) {
+        const [kind, id] = editTxBtn.dataset.editTx.split('|');
+        openEditPaymentModal(kind, id);
+        return;
+      }
+      const waCarpBtn = e.target.closest('[data-wa-carp]');
+      if (waCarpBtn) {
+        const carpId = waCarpBtn.dataset.waCarp;
+        const c = findCarpenter(carpId);
+        openWhatsApp(buildCarpenterStatusWhatsAppText(carpId), c?.phone || '');
+        return;
+      }
+      const waTxBtn = e.target.closest('[data-wa-tx]');
+      if (waTxBtn) {
+        const [kind, id] = waTxBtn.dataset.waTx.split('|');
+        const receipt = buildPaymentReceiptWhatsAppText(kind, id);
+        if (receipt) openWhatsApp(receipt.text, receipt.phone);
+        return;
+      }
+      const waDateBtn = e.target.closest('[data-wa-date]');
+      if (waDateBtn) {
+        openWhatsApp(buildAttendanceReportWhatsAppText(waDateBtn.dataset.waDate));
         return;
       }
       const siteMatBtn = e.target.closest('[data-open-site-materials]');
@@ -5512,6 +5680,14 @@
       kind === 'Client Advance'
         ? findSite(rec.siteId)?.name || 'Site'
         : findCarpenter(rec.carpenterId)?.name || 'Carpenter';
+    if ($('editPayTitle')) {
+      $('editPayTitle').textContent =
+        kind === 'Client Advance'
+          ? '✏️ Edit Client Payment / Advance Received'
+          : kind === 'Carp. Advance'
+            ? '✏️ Edit Carpenter Advance Given'
+            : '✏️ Edit Wage Payment';
+    }
     $('epId').value = rec.id;
     $('epKind').value = kind;
     $('epPersonName').value = `${kind} — ${personName}`;
@@ -5528,6 +5704,12 @@
     if ($('epCareOf')) $('epCareOf').value = rec.careOf || '';
     $('epNote').value = rec.note || '';
     modal.classList.add('open');
+    setTimeout(() => {
+      if ($('epAmount')) {
+        $('epAmount').focus();
+        $('epAmount').select();
+      }
+    }, 30);
   }
 
   function openEditMaterialModal(matId) {
@@ -5696,6 +5878,131 @@
     if (digits.length === 10) return '91' + digits;
     if (digits.startsWith('0') && digits.length === 11) return '91' + digits.slice(1);
     return digits;
+  }
+
+  function buildAttendanceReportWhatsAppText(dateIso) {
+    const saved = state.attendance.filter((a) => a.date === dateIso);
+    const lines = [
+      `*DAILY ATTENDANCE REPORT (${dayLabel(dateIso)})*`,
+      `Vinod Monteiro • 8123612333`,
+      ''
+    ];
+    let total = 0;
+    if (saved.length > 0) {
+      saved.forEach((a, i) => {
+        const cName = findCarpenter(a.carpenterId)?.name || 'Carpenter';
+        const sName = findSite(a.siteId)?.name || 'No Site';
+        const st = a.status === 'P' ? 'Present' : a.status === 'H' ? 'Half Day' : 'Absent';
+        total += num(a.earned);
+        lines.push(`${i + 1}. *${cName}* — ${st} (${sName}) | *${money(a.earned)}*`);
+      });
+    } else {
+      state.carpenters.forEach((c, i) => {
+        const d = attDraft[c.id] || { status: 'P', splitMode: false, siteId: '', siteId2: '', otMode: 'none', extraAmount: 0 };
+        const otAmt = computeOtAmount(c.dailyRate, d.status, d.otMode);
+        const half2 = d.splitMode && d.status !== 'A' ? num(c.dailyRate) * 0.5 : 0;
+        const earned = computeEarned(c.dailyRate, d.status, otAmt, d.extraAmount) + half2;
+        total += earned;
+        const s1 = findSite(d.siteId)?.name || 'No Site';
+        const stLabel = d.splitMode && d.status !== 'A'
+          ? `Split (${s1} + ${findSite(d.siteId2)?.name || 'No Site'})`
+          : d.status === 'P' ? `Present (${s1})` : d.status === 'H' ? `Half Day (${s1})` : 'Absent';
+        lines.push(`${i + 1}. *${c.name}* — ${stLabel} | *${money(earned)}*`);
+      });
+    }
+    lines.push('', `*Day Total Wages: ${money(total)}*`);
+    return lines.join('\n');
+  }
+
+  function buildWeeklySummaryWhatsAppText() {
+    const start = $('weekStart')?.value || currentWeekMondayISO();
+    const end = $('weekEnd')?.value || currentWeekSundayISO();
+    const rows = state.carpenters.map((c) => {
+      const entries = state.attendance.filter((a) => a.carpenterId === c.id && (!start || a.date >= start) && (!end || a.date <= end));
+      const days = entries.reduce((s, a) => s + (a.status === 'P' ? 1 : a.status === 'H' ? 0.5 : 0), 0);
+      const earned = entries.reduce((s, a) => s + num(a.earned), 0);
+      return { name: c.name, days, earned };
+    });
+    const grand = rows.reduce((s, r) => s + r.earned, 0);
+    return [
+      `*WEEKLY ATTENDANCE & WAGE SUMMARY*`,
+      `Period: ${fmtDate(start)} to ${fmtDate(end)}`,
+      `Vinod Monteiro • 8123612333`,
+      '',
+      ...rows.map((r, i) => `${i + 1}. *${r.name}*: ${r.days} days | *${money(r.earned)}*`),
+      '',
+      `*Total Weekly Earnings: ${money(grand)}*`
+    ].join('\n');
+  }
+
+  function buildCarpenterStatusWhatsAppText(carpId) {
+    const c = findCarpenter(carpId);
+    const sum = getCarpenterSummaries().find((s) => s.carpenter.id === carpId);
+    if (!c || !sum) return '';
+    const recent = state.attendance
+      .filter((a) => a.carpenterId === carpId)
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+      .slice(0, 5);
+    const lines = [
+      `*CARPENTER STATUS & WAGE STATEMENT*`,
+      `Worker: *${c.name}* (Rate: ${money(c.dailyRate)}/day)`,
+      `Date: ${fmtDate(todayISO())}`,
+      '',
+      `Work Days: ${sum.workDays}`,
+      `Total Earned: ${money(sum.totalEarned)}`,
+      `Wages Paid: ${money(sum.totalPaid)}`,
+      `Advances Taken: ${money(sum.totalAdvance)}`,
+      `*Net Balance Due: ${money(sum.netBalance)}*`
+    ];
+    if (recent.length > 0) {
+      lines.push('', '*Recent Attendance:*');
+      recent.forEach((a) => {
+        const st = a.status === 'P' ? 'Present' : a.status === 'H' ? 'Half' : 'Absent';
+        lines.push(`• ${fmtDate(a.date)}: ${st} (${findSite(a.siteId)?.name || 'Site'}) = ${money(a.earned)}`);
+      });
+    }
+    return lines.join('\n');
+  }
+
+  function buildPaymentReceiptWhatsAppText(kind, id) {
+    const list =
+      kind === 'Wage Paid'
+        ? state.wagePayments
+        : kind === 'Client Advance'
+          ? state.clientAdvances
+          : state.carpenterAdvances;
+    const rec = list.find((x) => x.id === id);
+    if (!rec) return null;
+    if (kind === 'Client Advance') {
+      const site = findSite(rec.siteId);
+      const label = rec.paymentType || 'Advance Received';
+      const lines = [
+        `*${label.toUpperCase()} RECEIPT*`,
+        `From: Vinod Monteiro (8123612333)`,
+        `Date: ${fmtDate(rec.date)}`,
+        `Client / Site: *${site?.name || 'Site'}*`,
+        `Amount Received: *${money(rec.amount)}*`
+      ];
+      if (rec.receivedBy) lines.push(`Received By: ${rec.receivedBy}`);
+      if (rec.receivedFrom) lines.push(`Received From: ${rec.receivedFrom}`);
+      if (rec.careOf) lines.push(`C/o: ${rec.careOf}`);
+      if (rec.note) lines.push(`Note: ${rec.note}`);
+      return { text: lines.join('\n'), phone: site?.phone || '' };
+    }
+    const c = findCarpenter(rec.carpenterId);
+    const sum = getCarpenterSummaries().find((s) => s.carpenter.id === rec.carpenterId);
+    const title = kind === 'Wage Paid' ? 'WAGE PAYMENT RECEIPT' : 'ADVANCE GIVEN RECEIPT';
+    const lines = [
+      `*${title}*`,
+      `From: Vinod Monteiro (8123612333)`,
+      `Date: ${fmtDate(rec.date)}`,
+      `Carpenter: *${c?.name || 'Carpenter'}*`,
+      `Amount Paid: *${money(rec.amount)}*`
+    ];
+    if (rec.receivedBy) lines.push(`Paid By: ${rec.receivedBy}`);
+    if (rec.note) lines.push(`Note: ${rec.note}`);
+    if (sum) lines.push(`*Current Net Balance: ${money(sum.netBalance)}*`);
+    return { text: lines.join('\n'), phone: c?.phone || '' };
   }
 
   function openWhatsApp(text, phone) {
@@ -5967,6 +6274,8 @@
     const title = $('personDetailsTitle');
     const body = $('personDetailsBody');
     if (!c || !modal || !body) return;
+    modal.dataset.viewType = 'carp';
+    modal.dataset.viewId = carpId;
 
     const sum = getCarpenterSummaries().find((s) => s.carpenter.id === carpId);
     const att = state.attendance.filter((a) => a.carpenterId === carpId).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
@@ -5983,7 +6292,10 @@
         <div class="kpi-card kpi-green"><div class="kpi-label">Total Earned</div><div class="kpi-value">${money(sum ? sum.totalEarned : 0)}</div></div>
         <div class="kpi-card kpi-amber"><div class="kpi-label">Net Balance</div><div class="kpi-value">${money(sum ? sum.netBalance : 0)}</div></div>
       </div>
-      <p class="helper-text" style="margin-bottom:12px;">Phone: <strong>${esc(c.phone || '—')}</strong> • Starting Advance: <strong>${money(c.startingAdvance)}</strong> • Paid: <strong>${money(sum ? sum.totalPaid : 0)}</strong> • Advances: <strong>${money(sum ? sum.totalAdvance : 0)}</strong></p>
+      <p class="helper-text" style="margin-bottom:10px;">Phone: <strong>${esc(c.phone || '—')}</strong> • Starting Advance: <strong>${money(c.startingAdvance)}</strong> • Paid: <strong>${money(sum ? sum.totalPaid : 0)}</strong> • Advances: <strong>${money(sum ? sum.totalAdvance : 0)}</strong></p>
+      <div class="btn-row" style="margin-bottom:12px;">
+        <button type="button" class="btn btn-success btn-sm" data-wa-carp="${esc(carpId)}">💬 Send Status on WhatsApp</button>
+      </div>
 
       <h4 style="margin:10px 0 6px;">Attendance Logs (${att.length})</h4>
       <div class="table-wrap" style="margin-bottom:14px;">
@@ -6015,7 +6327,7 @@
       <h4 style="margin:10px 0 6px;">Payments &amp; Advances (${txs.length})</h4>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Received / Paid By</th><th>Note</th></tr></thead>
+          <thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Received / Paid By</th><th>Note</th><th>Action</th></tr></thead>
           <tbody>
             ${
               txs.length
@@ -6027,10 +6339,11 @@
                         <td><strong>${money(t.amount)}</strong></td>
                         <td>${esc(t.receivedBy || '—')}</td>
                         <td>${esc(t.note || '—')}</td>
+                        <td><button class="btn btn-secondary btn-sm" data-edit-tx="${esc(t.kind === 'Wage Paid' ? 'Wage Paid' : 'Carp. Advance')}|${esc(t.id)}" type="button">✏️ Edit</button></td>
                       </tr>`
                     )
                     .join('')
-                : '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No payments or advances yet.</td></tr>'
+                : '<tr><td colspan="6" style="text-align:center;color:var(--muted);">No payments or advances yet.</td></tr>'
             }
           </tbody>
         </table>
@@ -6126,6 +6439,8 @@
     const title = $('personDetailsTitle');
     const body = $('personDetailsBody');
     if (!s || !modal || !body) return;
+    modal.dataset.viewType = 'site';
+    modal.dataset.viewId = siteId;
 
     const sum = getSiteSummaries().find((x) => x.site.id === siteId);
     const invStats = getSiteInvoiceStats(s);
@@ -6143,10 +6458,10 @@
       </div>
       <p class="helper-text" style="margin-bottom:12px;">Contact: <strong>${esc(s.contactPerson || '—')}</strong> • Phone: <strong>${esc(s.phone || '—')}</strong> • Address: <strong>${esc(s.address || '—')}</strong></p>
 
-      <h4 style="margin:10px 0 6px;">Client Advances Received (${advs.length})</h4>
+      <h4 style="margin:10px 0 6px;">Client Advances &amp; Payments Received (${advs.length})</h4>
       <div class="table-wrap" style="margin-bottom:14px;">
         <table>
-          <thead><tr><th>Date</th><th>Amount</th><th>Received By</th><th>Received From</th><th>Note</th></tr></thead>
+          <thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Received By</th><th>Received From</th><th>Note</th><th>Action</th></tr></thead>
           <tbody>
             ${
               advs.length
@@ -6154,14 +6469,16 @@
                     .map(
                       (ca) => `<tr>
                         <td>${esc(fmtDate(ca.date))}</td>
+                        <td>${esc(ca.paymentType || 'Advance Received')}</td>
                         <td><strong>${money(ca.amount)}</strong></td>
                         <td>${esc(ca.receivedBy || '—')}</td>
                         <td>${esc(ca.receivedFrom || '—')}</td>
                         <td>${esc(ca.note || '—')}</td>
+                        <td><button class="btn btn-secondary btn-sm" data-edit-tx="Client Advance|${esc(ca.id)}" type="button">✏️ Edit</button></td>
                       </tr>`
                     )
                     .join('')
-                : '<tr><td colspan="5" style="text-align:center;color:var(--muted);">No client advances recorded.</td></tr>'
+                : '<tr><td colspan="7" style="text-align:center;color:var(--muted);">No client advances recorded.</td></tr>'
             }
           </tbody>
         </table>
@@ -6285,6 +6602,15 @@
   }
 
   function init() {
+    try {
+      if (localStorage.getItem('carpenter_night_mode') === '1') {
+        document.body.classList.add('night-mode');
+        if ($('nightModeToggle')) $('nightModeToggle').setAttribute('aria-pressed', 'true');
+      }
+      if (localStorage.getItem('carpenter_sidebar_collapsed') === '1') {
+        document.querySelector('.app-shell')?.classList.add('sidebar-collapsed');
+      }
+    } catch (_) {}
     enableSpellcheckAndCapitalization();
     $('attDate').value = todayISO();
     $('clientAdvDate').value = todayISO();
